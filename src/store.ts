@@ -71,7 +71,7 @@ export const useApp = create<State>((set) => ({
   tourPlaying: false,
   arOpen: false,
   showPerf: false,
-  showGrid: false,
+  showGrid: true,
   walkPaused: false,
   walkOverlay: null,
   setWalkOverlay: (walkOverlay) => set({ walkOverlay }),
