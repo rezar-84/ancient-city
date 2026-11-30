@@ -1,0 +1,111 @@
+{
+  "acquisition_profile": "standard",
+  "budgets": {},
+  "charter": "sdlc-docs/project/charter.md",
+  "commands": {
+    "a11y": "",
+    "build": "npm run build",
+    "complexity": "",
+    "contract": "",
+    "data": "",
+    "e2e": "",
+    "eval": "",
+    "format": "",
+    "infra": "",
+    "integration": "",
+    "lint": "npm run lint",
+    "mutation": "",
+    "perf": "",
+    "scan": "",
+    "typecheck": "npx tsc -b",
+    "unit": "node --test tests/*.test.cjs"
+  },
+  "decision_style": "guide",
+  "declared": false,
+  "deploy_platforms": [
+    "dokploy"
+  ],
+  "detected": {
+    "acquisition": [],
+    "adapters": [
+      "node"
+    ],
+    "data_layers": [],
+    "data_tooling": [],
+    "deploy_platforms": [
+      "vps"
+    ],
+    "frameworks": [
+      "React",
+      "Vite",
+      "Tailwind CSS"
+    ],
+    "infrastructure": [],
+    "languages": [
+      "Node.js + TypeScript"
+    ],
+    "load_tooling": [],
+    "messaging": [],
+    "migration_tools": [],
+    "ml": [],
+    "vector_stores": []
+  },
+  "dev_method": "item",
+  "docs_dir": "sdlc-docs",
+  "effort_mode": "lean",
+  "facts": {
+    "acquire": false,
+    "ai": false,
+    "conv": false,
+    "data": false,
+    "deploy": false,
+    "dist": false,
+    "infra": false,
+    "pii": false,
+    "public": false,
+    "ui": false,
+    "visual": false
+  },
+  "generated": "2026-11-30",
+  "git_exclude": false,
+  "gitignore_tools": false,
+  "harnesses": [
+    "CLAUDE.md",
+    "GEMINI.md"
+  ],
+  "independent_review": "none",
+  "kit_version": "6.0.2",
+  "languages": [
+    "en"
+  ],
+  "multilingual": false,
+  "platform": "",
+  "prefix": "HIER",
+  "profile": "full",
+  "roles": [
+    "accessibility",
+    "architect",
+    "brand-designer",
+    "copywriter",
+    "data-engineer",
+    "devops-sre",
+    "localisation",
+    "performance-engineer",
+    "privacy-legal",
+    "product-manager",
+    "qa",
+    "security",
+    "seo",
+    "ux-designer"
+  ],
+  "schema": 2,
+  "skills": [
+    "sdlc-intake",
+    "sdlc-evidence-check",
+    "sdlc-charter-audit",
+    "sdlc-adr",
+    "sdlc-test-first",
+    "sdlc-spec",
+    "sdlc-doctor"
+  ]
+}

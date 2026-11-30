@@ -1,0 +1,71 @@
+---
+status: active
+owner: product-manager
+last-reviewed: 2026-11-30
+---
+
+# Backlog — hierapolis
+
+> **This table stays terse. One line per item.** Narrative — what happened, what was
+> verified, what was discovered — goes in `worklog.md`, found via the ID.
+
+## Now
+
+Actively in progress. Keep this short enough to be real — if everything is here, nothing
+is prioritised.
+
+| ID | Task | Tier | Owner role | Depends on | Status |
+| --- | --- | --- | --- | --- | --- |
+| HIER-001 | Multi-city platform (engine + city packs, Aphrodisias Pack #2) | 1 | architect | none | In progress |
+
+## Next
+
+Agreed, not started. Ordered by priority.
+
+| ID | Task | Tier | Owner role | Depends on | Status |
+| --- | --- | --- | --- | --- | --- |
+| HIER-003 | Integrate uncommitted walk courtyard escape solver (`escape.ts`) and `docs/tech/` overview | 2 | architect | none | Ready |
+| HIER-007 | Add GitHub Actions CI running lint, typecheck, unit tests, build, and `sdlc.py doctor` | 2 | devops-sre | none | Ready |
+
+## Blocked
+
+Cannot proceed. The blocker must be a real, identified thing with an owner — not "needs
+more thought".
+
+| ID | Task | Tier | Owner role | Depends on | Status | Who can unblock | Since |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+
+## Parked — awaiting a human
+
+Built and verified as far as an agent can take it; stopped at an approval or a waiver
+only a named human can give. This is a finished state for the agent, not an excuse to
+proceed. See "Waiting on a human" in `../process/00-operating-model.md`.
+
+| ID | Task | Tier | Owner role | Depends on | Status | Waiting on whom | For what decision | Since |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+## Later
+
+Valid, not now. Include the condition that would make it now.
+
+| ID | Task | Tier | Owner role | Depends on | Status | Becomes relevant when |
+| --- | --- | --- | --- | --- | --- | --- |
+| HIER-002 | Aphrodisias opt-in game-like walkthrough (walk mode, characters, crowd & voices) | 2 | product-manager | HIER-001 | Deferred | When decided separately after Aphrodisias core Pack #2 ships |
+| HIER-004 | On-site geolocation mode ("you are here" on plan) & visitor offline pack | 2 | product-manager | HIER-001 | Deferred | After multi-city platform ships (`docs/proposal.md` §7) |
+| HIER-005 | Additional tourism languages (DE, RU, AR, ZH) beyond EN/TR | 2 | localisation | HIER-001 | Deferred | After `Lang` widening in `HIER-001` Phase 2 (`docs/proposal.md` §7) |
+| HIER-006 | On-device performance profiling on physical Apple Silicon & iOS/Android hardware | 3 | performance-engineer | none | Deferred | Before claiming 30/60 FPS hardware targets (`docs/benchmarks/walk-mode.md`) |
+
+## Done
+
+Newest first. Pre-Nuhut shipped milestones are summarised in `charter.md` and `architecture.md`; Nuhut-tracked items land here as they close.
+
+| ID | Task | Tier | Owner role | Depends on | Status | Completed |
+| --- | --- | --- | --- | --- | --- | --- |
+
+## Dropped
+
+**Never delete a row — move it here.** The record that something was considered and
+rejected stops it being proposed, discussed, and rejected again. The ID stays reserved.
+
+| ID | Task | Tier | Owner role | Depends on | Status | Why dropped | When |
+| --- | --- | --- | --- | --- | --- | --- | --- |
