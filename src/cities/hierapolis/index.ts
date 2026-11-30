@@ -10,6 +10,7 @@ import { CHARACTERS, ERA_LABEL } from '../../content/characters'
 import { BARKS } from '../../content/barks'
 import { CREDITS } from '../../content/credits'
 import { GLOSSARY, NUMBERS } from '../../guide/printContent'
+import { hierapolisBuilders } from './builders'
 
 export const hierapolisPack: CityPack = {
   id: 'hierapolis',
@@ -58,6 +59,7 @@ export const hierapolisPack: CityPack = {
   characters: CHARACTERS,
   eraLabels: ERA_LABEL,
   barks: BARKS,
+  builders: hierapolisBuilders,
   waterPreset: 'hierapolis',
   mistLandmarkId: 'ploutonion',
   envHdr: '/models/env-hierapolis.hdr',
