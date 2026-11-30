@@ -1,0 +1,16 @@
+{
+  "id": "hierapolis",
+  "name": { "en": "Hierapolis", "tr": "Hierapolis" },
+  "center": [37.9282, 29.1258],
+  "bbox": { "s": 37.91, "n": 37.94, "w": 29.105, "e": 29.143 },
+  "geoidOffsetM": 36,
+  "terrain": {
+    "grid": 256,
+    "demZoom": 15,
+    "satZoom": 17,
+    "outDir": "public/cities/hierapolis/terrain"
+  },
+  "geoDir": "research/geo",
+  "ruinsOut": "src/content/ruins.ts",
+  "languages": ["en", "tr"]
+}

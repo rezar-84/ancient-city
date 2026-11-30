@@ -8,6 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test": "node --test tests/*.test.cjs",
+    "city:build": "node scripts/city_build.mjs",
+    "city:check": "node scripts/city_check.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

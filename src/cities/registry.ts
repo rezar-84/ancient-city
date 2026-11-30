@@ -21,6 +21,18 @@ export const CITY_LIST: CitySummary[] = [
     capabilities: { walk: true, ar: true, print: true },
     load: () => import('./hierapolis').then((m) => m.hierapolisPack),
   },
+  {
+    id: 'aphrodisias',
+    name: { en: 'Aphrodisias', tr: 'Afrodisias' },
+    subtitle: {
+      en: 'The Marble City of Sculptors in Caria',
+      tr: 'Karya’nın Mermer ve Heykeltıraşlar Kenti',
+    },
+    region: { en: 'Caria · Aydın', tr: 'Karya · Aydın' },
+    languages: ['en', 'tr'],
+    capabilities: { walk: false, ar: false, print: true },
+    load: () => import('./aphrodisias').then((m) => m.aphrodisiasPack),
+  },
 ]
 
 export function knownCityIds(): string[] {

@@ -4,8 +4,6 @@ import { useApp } from '../store'
 import { useCity } from '../cities/active'
 import { cityAsset } from '../cities/types'
 import { formatYear, useT } from '../i18n'
-import { LANDMARKS } from '../content/landmarks'
-import { ERAS, TIMELINE } from '../content/timeline'
 import { PlanSVG } from './PlanSVG'
 import { LangSwitch } from '../ui/TopBar'
 import { useFit, usePrintPage } from './useFit'
@@ -14,12 +12,15 @@ import './print.css'
 type Kind = 'overview' | 'plan' | 'timeline'
 type Size = 'a3' | 'a2'
 const tr = (lang: 'en' | 'tr', en: string, t: string) => (lang === 'en' ? en : t)
-const HERO = ['theatre', 'frontinus-gate', 'apollo', 'martyrium', 'agora', 'baths']
 
 /** Printable posters (#/poster): overview, archaeological plan and timeline, at A3 or A2. */
 export default function Posters() {
   const t = useT()
   const city = useCity()
+  const LANDMARKS = city.landmarks
+  const ERAS = city.eras
+  const TIMELINE = city.timeline
+  const HERO = (city.print?.heroLandmarks ?? LANDMARKS.slice(0, 6).map((l) => l.id)).filter((id) => LANDMARKS.some((l) => l.id === id))
   const lang = useApp((s) => s.lang)
   const [kind, setKind] = useState<Kind>('overview')
   const [size, setSize] = useState<Size>('a3')
@@ -69,9 +70,9 @@ export default function Posters() {
           <div className="relative flex h-full flex-col bg-ink text-travertine">
             <div className="relative h-[40em] shrink-0 bg-cover bg-center" style={{ backgroundImage: `linear-gradient(180deg, rgba(20,14,9,.25), rgba(20,14,9,.2) 45%, rgba(20,14,9,1)), url(${cityAsset(city, city.print?.heroBannerRender ?? '/renders/theatre-2.jpg')})` }}>
               <div className="px-[2.4em] pt-[2.4em]">
-                <p className="font-sans text-[1em] uppercase tracking-[0.35em] text-gold">{t('tagline')}</p>
-                <h1 className="mt-[0.2em] font-display text-[6.4em] leading-none tracking-[0.08em]">HIERAPOLIS</h1>
-                <p className="mt-[0.3em] max-w-[34em] text-[1.9em] italic">{t('subtitle')}</p>
+                <p className="font-sans text-[1em] uppercase tracking-[0.35em] text-gold">{city.tagline[lang] ?? city.tagline.en}</p>
+                <h1 className="mt-[0.2em] font-display text-[6.4em] leading-none tracking-[0.08em]">{(city.name[lang] ?? city.name.en).toUpperCase()}</h1>
+                <p className="mt-[0.3em] max-w-[34em] text-[1.9em] italic">{city.subtitle[lang] ?? city.subtitle.en}</p>
               </div>
             </div>
             <div className="relative z-10 -mt-[6em] grid shrink-0 grid-cols-3 gap-[0.9em] px-[2.4em]">
