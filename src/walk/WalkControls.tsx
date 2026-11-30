@@ -8,6 +8,7 @@ import { GRID_AXES, HOUSE_RECTS, STREET_SEGS } from '../scene/CityGrid'
 import { CHARACTERS } from '../content/characters'
 import { GRID } from '../content/grid'
 import { sharedWorldProbe } from './physics'
+import { openStart } from './escape'
 import { NPC_STATE } from './Crowd'
 import { sceneUniforms } from '../scene/Terrain'
 import { waterHere } from '../scene/Water'
@@ -134,18 +135,25 @@ export function WalkControls() {
       houses.current = buildHouseHash()
       probe.refreshIfNeeded(scene, epoch)
       probeReady.current = true
-      // never start inside something: spiral out to the nearest free spot
+      // never start inside something or sealed in (e.g. the court of a peristyle house): move to the
+      // nearest spot that reaches open ground
       const t = getTerrain()
-      if (t && blockedAt(walk.x, walk.z, walk.feet)) {
-        search: for (let r = 2; r <= 60; r += 2) for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {
-          const x = walk.x + Math.cos(a) * r, z = walk.z + Math.sin(a) * r
-          if (!blockedAt(x, z, t.heightAt(x, z))) { walk.x = x; walk.z = z; break search }
-        }
-      }
+      if (t) settle(walk.x, walk.z, t)
     }, 350)
     return () => window.clearTimeout(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, showGrid, year, terrainReady])
+
+  /** Move the walker to the nearest free, unenclosed spot around (x, z) and stand them on the ground. */
+  function settle(x: number, z: number, t: NonNullable<ReturnType<typeof getTerrain>>) {
+    const blocked = (px: number, pz: number) => blockedAt(px, pz, t.heightAt(px, pz))
+    const spot = openStart(x, z, blocked)
+    if (!spot || (spot[0] === walk.x && spot[1] === walk.z)) return
+    walk.x = spot[0]; walk.z = spot[1]; walk.vx = walk.vz = 0
+    walk.feet = Math.max(t.heightAt(walk.x, walk.z), probe.ground(walk.x, walk.z, t.heightAt(walk.x, walk.z) + STEP))
+    st.current.smoothFeet = walk.feet
+    camera.position.set(walk.x, walk.feet + EYE, walk.z)
+  }
 
   /** a spot is blocked if inside a house or if a monument surface towers above the feet */
   function blockedAt(x: number, z: number, feet: number) {
@@ -268,13 +276,7 @@ export function WalkControls() {
 
     if (pendingTeleport) {
       const p = pendingTeleport; pendingTeleport = null
-      let px = p.x, pz = p.z
-      if (blockedAt(px, pz, t.heightAt(px, pz))) {
-        search: for (let r = 2; r <= 50; r += 1.5) for (let a = 0; a < Math.PI * 2; a += Math.PI / 10) {
-          const x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r
-          if (!blockedAt(x, z, t.heightAt(x, z))) { px = x; pz = z; break search }
-        }
-      }
+      const [px, pz] = openStart(p.x, p.z, (x, z) => blockedAt(x, z, t.heightAt(x, z))) ?? [p.x, p.z]
       Object.assign(walk, { x: px, z: pz, yaw: p.yaw, pitch: 0, vx: 0, vz: 0, vy: 0, grounded: true })
       walk.feet = Math.max(t.heightAt(px, pz), probe.ground(px, pz, t.heightAt(px, pz) + STEP))
       S.smoothFeet = walk.feet
