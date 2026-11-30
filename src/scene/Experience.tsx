@@ -22,6 +22,7 @@ import { WalkControls, walk } from '../walk/WalkControls'
 import { Crowd } from '../walk/Crowd'
 import { capturePipeline, installCapture } from './captureRenders'
 import { useApp } from '../store'
+import { getCity } from '../cities/active'
 import { useState } from 'react'
 
 const terrainPromise = loadTerrain()
@@ -196,11 +197,13 @@ function ModeCamera() {
     prev.current = mode
     const t = getTerrain()
     if (!t || useApp.getState().selected) return
-    const [cx, cz] = t.toLocal(37.9282, 29.1258)
+    const city = getCity()
+    const [cx, cz] = t.toLocal(...city.center)
     const cy = t.heightAt(cx, cz)
-    if (mode === 'plan') void flyTo([cx, cy + 1900, cz + 1], [cx, cy, cz], 2.2)
+    const cam = city.defaultCamera
+    if (mode === 'plan') void flyTo([cx, cy + cam.planHeight, cz + 1], [cx, cy, cz], 2.2)
     else if (mode === 'explore' && (from === 'intro' || from === 'plan' || from === 'tour' || from === 'walk' || from === 'choose'))
-      void flyTo(orbitPose([cx, cy, cz], 235, 32, 1350), [cx, cy, cz], 2.6)
+      void flyTo(orbitPose([cx, cy, cz], cam.explore.bearing, cam.explore.elev, cam.explore.dist), [cx, cy, cz], 2.6)
   }, [mode])
   return null
 }

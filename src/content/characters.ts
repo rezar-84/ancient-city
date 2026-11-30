@@ -32,7 +32,7 @@ export interface Character {
   spawn: { lat: number; lon: number; heading: number }
 }
 
-export const ERA_LABEL: Record<Character['era'], L10n & { years: L10n }> = {
+export const ERA_LABEL: Record<Character['era'], { en: string; tr: string; years: L10n }> = {
   hellenistic: { en: 'Hellenistic', tr: 'Helenistik', years: { en: 'c. 150 BC', tr: 'MÖ y. 150' } },
   roman: { en: 'Roman', tr: 'Roma', years: { en: 'c. AD 200', tr: 'MS y. 200' } },
   byzantine: { en: 'Byzantine', tr: 'Bizans', years: { en: 'c. AD 500', tr: 'MS y. 500' } },
