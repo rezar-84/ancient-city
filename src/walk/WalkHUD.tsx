@@ -130,8 +130,8 @@ export function WalkHUD() {
   const storyOpenRef = useRef(false)
   storyOpenRef.current = storyOpen
 
-  if (!active) return null
   const city = useCity()
+  if (!active) return null
   const c = CHARACTERS.find((x) => x.id === character) ?? CHARACTERS[2]
   const nearL = near ? LANDMARKS.find((l) => l.id === near) : null
   const hasReflection = !!(nearL && c.reflections[nearL.id])

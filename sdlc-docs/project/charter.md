@@ -68,7 +68,7 @@ Shipped and live on `main` (`46394d6`) at `https://ar.ferially.com` before Nuhut
 | `checks.format` | absent — no formatter script configured in `package.json` |
 | `checks.lint` | `npm run lint` |
 | `checks.typecheck` | `npx tsc -b` |
-| `checks.unit` | `npm test` (`node --test tests/*.test.cjs`) |
+| `checks.unit` | `npm test` |
 | `checks.integration` | absent — scene, terrain, walk-physics, water, and landmark audits run inside `tests/*.test.cjs` |
 | `checks.contract` | `npm run city:check` |
 | `checks.build` | `npm run build` |
