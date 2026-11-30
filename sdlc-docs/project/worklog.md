@@ -30,4 +30,63 @@ last-reviewed: 2026-11-30
 
 <!-- New entries go here, above the older ones. -->
 
-_(No entries yet. The first one is written when the first work item reaches Done.)_
+## HIER-001 — Multi-city platform (engine + city packs, Aphrodisias Pack #2)
+
+**Date:** 2026-12-01 **Tier:** 1 **Effort:** Lean
+**Status:** Parked
+**Approved:** rezar-84
+**Branch/commits:** `feat/HIER-001-multi-city` / `2497931..9eb8c77`
+
+### What changed
+
+- fix(walk): move useCity hook above early return in WalkHUD and add HIER-001 ship review (9eb8c77)
+- feat(multi-city): Phases 3, 5, 6 city pipelines, Aphrodisias Pack #2, city:check validator, and docs (e2b0cdf)
+- feat(multi-city): Phase 2 routing, city registry, teardown, walk gate, and Phase 4 fallback massing builder (e1078c4)
+- feat(multi-city): Phase 1 move Hierapolis assets to city pack and decouple scene IDs (83844b0)
+- feat(multi-city): Phase 0 CityPack types, active city accessor, and centralised constants (775575a)
+- chore(sdlc): install Nuhut kit and approve HIER-001 multi-city plan (2497931)
+
+Files: `src/walk/WalkHUD.tsx`, `cities/aphrodisias/city.config.json`, `cities/hierapolis/city.config.json`, `docs/cities.md`, `package.json`, `public/cities/aphrodisias/terrain/height.bin`, `public/cities/aphrodisias/terrain/meta.json`, `public/cities/aphrodisias/terrain/sat.jpg`, `public/cities/aphrodisias/terrain/sat_2k.jpg`, `public/cities/aphrodisias/terrain/sat_ancient.jpg`, `public/cities/aphrodisias/terrain/sat_ancient_2k.jpg`, `scripts/bake_terrain.py` (+437 more)
+
+### Why
+
+Adding a second ancient city previously required forking the single-city Hierapolis repository because city data, terrain/media paths, geoid offsets, and landmark IDs were hardcoded across the 3D engine, walk mode, and print views. We adopted a single-deployment engine + lazy-loaded `CityPack` architecture with a strict shared vs. per-city asset split (`public/cities/<id>/`), prioritising Archaeological Map (`plan`), 3D Free Tour (`explore` + Today), and Guided Tour (`tour`) for every city pack while gating Game-like Walkthrough (`walk`) as an opt-in per-city capability (`capabilities.walk`). Rejected: per-city repo forks, per-city subdomains/builds, duplicating shared textures/rigs per city, and requiring Walk mode for every new city pack.
+
+### Verified
+
+- `checks.lint` — Verified: pass — run 20261130T210056Z, commit 9eb8c77
+- `checks.typecheck` — Verified: pass — run 20261130T210056Z, commit 9eb8c77
+- `checks.unit` — Verified: pass — run 20261130T210056Z, commit 9eb8c77
+- `checks.contract` — Verified: pass — run 20261130T210056Z, commit 9eb8c77
+- `checks.build` — Verified: pass — run 20261130T210056Z, commit 9eb8c77
+
+### Not done
+
+- Aphrodisias opt-in game-like walkthrough (walk mode, characters, crowd, voices) → `HIER-002`.
+- Pre-existing uncommitted courtyard escape solver (`src/walk/escape.ts`, `tests/walk-escape.test.cjs`) and `docs/tech/` → `HIER-003`.
+- On-site geolocation mode & offline visitor pack → `HIER-004`.
+- Additional tourism languages beyond EN/TR → `HIER-005`.
+- On-device Apple Silicon & mobile hardware profiling → `HIER-006`.
+- GitHub Actions CI running `sdlc.py doctor` and checks → `HIER-007`.
+
+### Discovered
+
+- `src/walk/WalkHUD.tsx` had `useCity()` placed after an early `if (!active) return null`, caught by `checks.lint` (`react-hooks/rules-of-hooks`) and fixed in `9eb8c77`.
+- `src/scene/TodayTiles.tsx` hardcoded `GEOID_N = 36` and `nginx.conf` media cache regex omitted `cities`; both parameterised/updated in Phase 0–1.
+
+### Decisions
+
+- `ADR-0001` (`sdlc-docs/project/adr/0001-city-pack-architecture.md`) — Engine + lazy `CityPack`, shared vs. city-specific assets, core modes vs. opt-in `capabilities.walk`, declarative landmark metadata.
+
+### Assumptions used
+
+- `A1`–`A5` in `sdlc-docs/project/assumptions-and-risks.md` (Aphrodisias core-tier Pack #2 with `walk: false`, single deployment + picker + legacy hash aliases, per-city languages + EN fallback, shared vs. per-city asset split, per-city `geoidOffsetM`).
+
+### Plan
+
+[HIER-001.md](plans/HIER-001.md)
+
+### Reviews
+
+- [HIER-001-design.md](reviews/HIER-001-design.md)
+- [HIER-001-ship.md](reviews/HIER-001-ship.md)

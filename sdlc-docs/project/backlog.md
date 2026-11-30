@@ -16,7 +16,6 @@ is prioritised.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
-| HIER-001 | Multi-city platform (engine + city packs, Aphrodisias Pack #2) | 1 | architect | none | In progress |
 
 ## Next
 
@@ -43,6 +42,7 @@ proceed. See "Waiting on a human" in `../process/00-operating-model.md`.
 
 | ID | Task | Tier | Owner role | Depends on | Status | Waiting on whom | For what decision | Since |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| HIER-001 | Multi-city platform (engine + city packs, Aphrodisias Pack #2) | 1 | architect | none | Parked | rezar-84 | merge approval (Tier 1): 0 of 1 (charter fallback) | 2026-12-01 |
 
 ## Later
 
