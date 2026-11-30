@@ -30,6 +30,9 @@ last-reviewed: 2026-11-30
 
 <!-- New entries go here, above the older ones. -->
 
+- 2026-12-01 · HIER-003 · Integrate uncommitted walk courtyard escape solver (escape.ts) and docs/tech/ overview · effort: Lean · changed: docs/tech/tech-overview.html, docs/tech/tech-overview.pdf, src/walk/WalkControls.tsx (+2) · verified: 20261130T210341Z: pass lint,typecheck,unit,contract,build · commits: 6bbe05a a6653c2
+
+
 ## HIER-001 — Multi-city platform (engine + city packs, Aphrodisias Pack #2)
 
 **Date:** 2026-12-01 **Tier:** 1 **Effort:** Lean
