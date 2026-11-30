@@ -1,4 +1,6 @@
 import { getVolume } from '../ui/ambient'
+import { getCity } from '../cities/active'
+import { cityAsset } from '../cities/types'
 import { trackMediaElement } from './engine'
 
 export interface VoiceProfile {
@@ -83,7 +85,7 @@ export function playCharacterClip(
   const vol = effectiveVoiceVolume()
   if (vol <= 0.001) return false
   if (typeof Audio !== 'undefined') {
-    const url = `/audio/characters/${characterId}-${clipKey}-${lang}.mp3`
+    const url = cityAsset(getCity(), `/audio/characters/${characterId}-${clipKey}-${lang}.mp3`)
     const el = new Audio(url)
     el.volume = vol
     trackMediaElement(el)

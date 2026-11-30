@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../store'
 import { useT } from '../i18n'
-import { TOUR } from '../content/tour'
-import { LANDMARKS } from '../content/landmarks'
+import { useCity } from '../cities/active'
+import { cityAsset } from '../cities/types'
+import { pickL10n } from '../content/types'
 import { getTerrain } from '../scene/terrainData'
 import { flyTo, orbitPose, rig } from '../scene/camera'
 import { duckAmbient } from '../ui/ambient'
@@ -10,6 +11,8 @@ import { duckAmbient } from '../ui/ambient'
 /** Narrated, camera-driven tour. Space = pause/play, ←/→ = previous/next, Esc = exit. */
 export function TourOverlay() {
   const t = useT()
+  const city = useCity()
+  const TOUR = city.tour
   const mode = useApp((s) => s.mode)
   const lang = useApp((s) => s.lang)
   const index = useApp((s) => s.tourIndex)
@@ -27,18 +30,21 @@ export function TourOverlay() {
     const terrain = getTerrain()
     audio.current?.pause()
     window.clearTimeout(timer.current)
-    setLine(step.text[lang])
+    const text = pickL10n(step.text, lang)
+    setLine(text)
     if (rig.controls) rig.controls.autoRotate = false
 
     const run = async () => {
       if (terrain) {
         let target: [number, number, number]
         if (step.landmark) {
-          const l = LANDMARKS.find((x) => x.id === step.landmark)!
-          const [x, z] = terrain.toLocal(l.lat, l.lon)
+          const l = city.landmarks.find((x) => x.id === step.landmark)
+          const [lat, lon] = l ? [l.lat, l.lon] : (step.at ?? city.center)
+          const [x, z] = terrain.toLocal(lat, lon)
           target = [x, terrain.heightAt(x, z) + 6, z]
         } else {
-          const [x, z] = terrain.toLocal(step.at![0], step.at![1])
+          const [lat, lon] = step.at ?? city.center
+          const [x, z] = terrain.toLocal(lat, lon)
           target = [x, terrain.heightAt(x, z), z]
         }
         const v = step.view
@@ -46,7 +52,8 @@ export function TourOverlay() {
       }
       if (cancelled) return
       if (rig.controls) { rig.controls.autoRotate = true; rig.controls.autoRotateSpeed = step.spin ?? 0.25 }
-      const src = step.audio?.[lang]
+      const rawSrc = step.audio?.[lang]
+      const src = rawSrc ? cityAsset(city, rawSrc) : undefined
       const advance = () => {
         if (cancelled) return
         timer.current = window.setTimeout(() => {
@@ -60,8 +67,8 @@ export function TourOverlay() {
         audio.current = a
         a.onplay = () => duckAmbient(true)
         a.onended = () => { duckAmbient(false); advance() }
-        a.onerror = () => { timer.current = window.setTimeout(advance, step.text[lang].length * 65) }
-        if (useApp.getState().tourPlaying) a.play().catch(() => { timer.current = window.setTimeout(advance, step.text[lang].length * 65) })
+        a.onerror = () => { timer.current = window.setTimeout(advance, text.length * 65) }
+        if (useApp.getState().tourPlaying) a.play().catch(() => { timer.current = window.setTimeout(advance, text.length * 65) })
       } else {
         // no recording yet: read-time fallback (~15 chars/s)
         timer.current = window.setTimeout(advance, Math.max(6000, step.text[lang].length * 65))

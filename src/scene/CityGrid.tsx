@@ -3,10 +3,9 @@ import { useFrame } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
 import * as THREE from 'three'
 import type { Terrain } from './terrainData'
-import { PLAN } from '../content/plan'
-import { LANDMARKS } from '../content/landmarks'
-import { GRID } from '../content/grid'
-import { RUINS, RUIN_LABELS } from '../content/ruins'
+import type { CityPack } from '../cities/types'
+import { useCity } from '../cities/active'
+import { pickL10n } from '../content/types'
 import { getMaterials } from './materials'
 import { sceneUniforms } from './Terrain'
 import { MONUMENT_FOOTPRINTS } from './footprints'
@@ -109,9 +108,19 @@ export const STREET_SEGS: Array<{ a: [number, number]; b: [number, number]; w: n
 export const FACADE_PLACEMENTS: Array<{ module: string; x: number; z: number; m: THREE.Matrix4 }> = []
 export const GRID_AXES = { u: [0, 1] as [number, number], v: [1, 0] as [number, number] }
 
-function buildCity(t: Terrain): Built {
+export function clearCityGridCaches() {
   HOUSE_RECTS.length = 0
+  STREET_SEGS.length = 0
   FACADE_PLACEMENTS.length = 0
+}
+
+function buildCity(t: Terrain, city: CityPack): Built | null {
+  clearCityGridCaches()
+  const GRID = city.grid
+  if (!GRID) return null
+  const PLAN = city.plan
+  const RUINS = city.ruins
+  const LANDMARKS = city.landmarks
   const mats = getMaterials()
   const toL = ([la, lo]: [number, number]): V2 => t.toLocal(la, lo)
   const [ax, az] = toL(GRID.axisFrom), [bx, bz] = toL(GRID.axisTo)
@@ -306,8 +315,10 @@ function buildCity(t: Terrain): Built {
 
   // OSM-mapped ruins (houses, gymnasium, nymphaea…) raised as simple masses, unless a detailed model stands there
   const ruinGeos: THREE.BufferGeometry[] = []
-  const poolL = LANDMARKS.find((l) => l.id === 'antique-pool')
-  const [poolX, poolZ] = poolL ? t.toLocal(poolL.lat, poolL.lon) : [1e9, 1e9]
+  const openFootprints = LANDMARKS.filter((l) => l.footprint).map((l) => {
+    const [fx, fz] = t.toLocal(l.lat, l.lon)
+    return { x: fx, z: fz, r: Math.max(l.footprint!.halfW, l.footprint!.halfD) + 5 }
+  })
   for (const r of RUINS) {
     if (!r.c || r.k !== 'ruin') continue
     const pts = r.p.map(toL)
@@ -322,8 +333,7 @@ function buildCity(t: Terrain): Built {
     }
     if (area > 9000 || area < 40 || MONUMENT_FOOTPRINTS.some((f) => f.contains(cx, cz, 4))) continue
     if (pts.some((p) => onPlateia(p) || MONUMENT_FOOTPRINTS.some((f) => f.contains(p[0], p[1], 1.5)))) continue
-    // never fill the Sacred Pool basin (its spring rises in the open)
-    if (pts.some(([x, z]) => Math.hypot(x - poolX, z - poolZ) < 22) || Math.hypot(cx - poolX, cz - poolZ) < 30) continue
+    if (openFootprints.some((fp) => pts.some(([x, z]) => Math.hypot(x - fp.x, z - fp.z) < fp.r) || Math.hypot(cx - fp.x, cz - fp.z) < fp.r + 8)) continue
     const base = Math.min(...pts.map(([x, z]) => t.heightAt(x, z)))
     const h = area > 2500 ? 9 : 6.5
     const shape = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)))
@@ -433,10 +443,12 @@ function mergeAll(gs: THREE.BufferGeometry[]) {
 }
 
 const ROOF_BASE = new THREE.Color('#b0603c')
-const PAVE = new THREE.Color(GRID.paving), INK = new THREE.Color('#5a4030')
+const INK = new THREE.Color('#5a4030')
 
 /** Toggleable whole-city layer (store.showGrid). Built lazily the first time it is switched on. */
 export function CityGrid({ terrain }: { terrain: Terrain }) {
+  const city = useCity()
+  const grid = city.grid
   const show = useApp((s) => s.showGrid)
   const mode = useApp((s) => s.mode)
   const era = useApp((s) => s.era)
@@ -445,7 +457,8 @@ export function CityGrid({ terrain }: { terrain: Terrain }) {
   const group = useRef<THREE.Group>(null)
   const labelRefs = useRef<(HTMLSpanElement | null)[]>([])
 
-  const built = useMemo(() => (show ? buildCity(terrain) : null), [show, terrain])
+  const built = useMemo(() => (show && grid ? buildCity(terrain, city) : null), [show, grid, terrain, city])
+  const paveColor = useMemo(() => new THREE.Color(grid?.paving ?? '#bfae90'), [grid])
   useEffect(() => {
     if (built && import.meta.env.DEV) console.info('[city grid]', built.stats)
     return () => {
@@ -460,18 +473,18 @@ export function CityGrid({ terrain }: { terrain: Terrain }) {
     }
   }, [built])
 
-  const labels = useMemo(() => RUIN_LABELS.map((l) => {
+  const labels = useMemo(() => city.ruinLabels.map((l) => {
     const [x, z] = terrain.toLocal(l.lat, l.lon)
     return { ...l, pos: [x, terrain.heightAt(x, z) + 14, z] as THREE.Vector3Tuple }
-  }), [terrain])
+  }), [city.ruinLabels, terrain])
 
-  const inYear = !timeGated(mode) || (year >= GRID.built && year <= GRID.until)
-  const visible = show && inYear && !(era === 'today' && mode !== 'plan')
+  const inYear = !grid || !timeGated(mode) || (year >= grid.built && year <= grid.until)
+  const visible = show && !!grid && inYear && !(era === 'today' && mode !== 'plan')
 
   const tmp = useMemo(() => new THREE.Vector3(), [])
   useFrame(() => {
     if (!built) return
-    ;(built.streets.material as THREE.MeshStandardMaterial).color.copy(PAVE).lerp(INK, sceneUniforms.uPlan.value * 0.85)
+    ;(built.streets.material as THREE.MeshStandardMaterial).color.copy(paveColor).lerp(INK, sceneUniforms.uPlan.value * 0.85)
     const cam = rig.camera
     if (!cam || mode === 'plan') return
     labels.forEach((l, i) => {
@@ -493,7 +506,7 @@ export function CityGrid({ terrain }: { terrain: Terrain }) {
       {built.ruins && <primitive object={built.ruins} />}
       {visible && mode !== 'plan' && mode !== 'walk' && labels.map((l, i) => (
         <Html key={l.en + l.lat} position={l.pos} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
-          <span ref={(el) => { labelRefs.current[i] = el }} className="whitespace-nowrap rounded-full bg-black/45 px-2 py-0.5 font-serif text-[11px] italic text-travertine/90 backdrop-blur-sm">{l[lang]}</span>
+          <span ref={(el) => { labelRefs.current[i] = el }} className="whitespace-nowrap rounded-full bg-black/45 px-2 py-0.5 font-serif text-[11px] italic text-travertine/90 backdrop-blur-sm">{pickL10n(l, lang)}</span>
         </Html>
       ))}
     </group>

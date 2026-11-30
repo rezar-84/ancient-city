@@ -32,6 +32,7 @@ const envReady = Promise.all([
           useEffect: () => {},
           useRef: (v) => ({ current: v }),
           useState: (v) => [typeof v === 'function' ? v() : v, () => {}],
+          useSyncExternalStore: (_sub, snap) => snap(),
         }
       }
       if (id === '../store') {
@@ -70,8 +71,8 @@ const envReady = Promise.all([
     return mod.exports
   }
 
-  const meta = JSON.parse(fs.readFileSync('public/terrain/meta.json', 'utf8'))
-  const buf = fs.readFileSync('public/terrain/height.bin')
+  const meta = JSON.parse(fs.readFileSync('public/cities/hierapolis/terrain/meta.json', 'utf8'))
+  const buf = fs.readFileSync('public/cities/hierapolis/terrain/height.bin')
   const heights = new Float32Array(buf.buffer, buf.byteOffset, buf.byteLength / 4)
   const { terrainCellHeight } = loadTs('src/scene/terrainData.ts')
   const g = meta.grid

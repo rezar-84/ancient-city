@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useApp } from '../store'
+import { useCity } from '../cities/active'
+import { cityAsset } from '../cities/types'
 import { CHARACTERS, ERA_LABEL, type Character } from '../content/characters'
 import { startAmbient } from '../ui/ambient'
 import { LangSwitch } from '../ui/TopBar'
@@ -39,6 +41,7 @@ export function CharacterSelect() {
   const mode = useApp((s) => s.mode)
   const lang = useApp((s) => s.lang)
   const session = useApp((s) => s.walkSession)
+  const city = useCity()
   const [pick, setPick] = useState<Character>(CHARACTERS[2])
   const [speaking, setSpeaking] = useState(false)
   useEffect(() => {
@@ -57,7 +60,7 @@ export function CharacterSelect() {
 
   return (
     <div className="absolute inset-0 z-40 overflow-y-auto bg-ink text-travertine">
-      <div className="pointer-events-none fixed inset-0 bg-cover bg-center opacity-35 transition-[background-image] duration-700" style={{ backgroundImage: `url(${ERA_ART[pick.era]})` }} />
+      <div className="pointer-events-none fixed inset-0 bg-cover bg-center opacity-35 transition-[background-image] duration-700" style={{ backgroundImage: `url(${cityAsset(city, ERA_ART[pick.era])})` }} />
       <div className="pointer-events-none fixed inset-0 bg-gradient-to-b from-ink/60 via-ink/70 to-ink" />
       <div className="relative mx-auto max-w-6xl px-4 pb-28 pt-[max(1rem,env(safe-area-inset-top))] sm:px-8 sm:pt-8">
         <div className="flex items-center justify-between gap-3">
@@ -91,7 +94,7 @@ export function CharacterSelect() {
                     <button key={c.id} onClick={() => setPick(c)} onDoubleClick={() => beginWalk(c)}
                       className={'group overflow-hidden rounded-2xl text-left transition ' + (on ? 'ring-2 ring-gold shadow-[0_0_40px_rgba(201,164,92,.35)]' : 'ring-1 ring-white/10 hover:ring-white/30')}
                       aria-pressed={on}>
-                      <img src={c.portrait} alt="" className="aspect-[3/4] w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
+                      <img src={cityAsset(city, c.portrait)} alt="" className="aspect-[3/4] w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
                       <div className="bg-black/50 px-3 py-2">
                         <p className="font-display text-sm leading-tight">{c.name}</p>
                         <p className="text-[11px] text-travertine/70">{c.role[lang]}</p>
@@ -107,7 +110,7 @@ export function CharacterSelect() {
 
       {/* chosen character */}
       <div className="glass fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-10 mx-auto flex max-w-4xl items-center gap-3 rounded-3xl p-2.5 sm:gap-4 sm:p-3">
-        <img src={pick.portrait} alt="" className="h-14 w-11 shrink-0 rounded-xl object-cover sm:h-16 sm:w-12" />
+        <img src={cityAsset(city, pick.portrait)} alt="" className="h-14 w-11 shrink-0 rounded-xl object-cover sm:h-16 sm:w-12" />
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-base">{pick.name} <span className="text-xs text-travertine/60">· {pick.role[lang]} · {ERA_LABEL[pick.era][lang]}</span></p>
           <p className="line-clamp-2 text-xs text-travertine/80">{pick.backstory[lang]}</p>

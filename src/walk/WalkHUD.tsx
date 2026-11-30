@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useApp, walkInputBlocked } from '../store'
+import { useCity } from '../cities/active'
+import { cityAsset } from '../cities/types'
 import { CHARACTERS, ERA_LABEL } from '../content/characters'
 import { LANDMARKS } from '../content/landmarks'
 import { lname } from '../content/types'
@@ -129,6 +131,7 @@ export function WalkHUD() {
   storyOpenRef.current = storyOpen
 
   if (!active) return null
+  const city = useCity()
   const c = CHARACTERS.find((x) => x.id === character) ?? CHARACTERS[2]
   const nearL = near ? LANDMARKS.find((l) => l.id === near) : null
   const hasReflection = !!(nearL && c.reflections[nearL.id])
@@ -148,7 +151,7 @@ export function WalkHUD() {
         <button type="button" onClick={() => { setStoryOpen((v) => !v); if (document.pointerLockElement) void document.exitPointerLock() }}
           aria-expanded={storyOpen} title={tr(lang, 'Character backstory & voice (J)', 'Karakter hikâyesi ve ses (J)')}
           className="glass flex min-h-11 max-w-full items-center gap-2.5 rounded-full py-1 pl-1 pr-4 text-left transition hover:ring-1 hover:ring-gold/60">
-          <img src={c.portrait} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover object-top ring-2 ring-gold/70" />
+          <img src={cityAsset(city, c.portrait)} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover object-top ring-2 ring-gold/70" />
           <div className="min-w-0 leading-tight">
             <p className="truncate font-display text-sm">{c.name}</p>
             <p className="truncate text-[10px] text-travertine/65">{c.role[lang]} · {ERA_LABEL[c.era][lang]}<span className="hidden sm:inline"> · {formatYear(year, lang)}</span></p>

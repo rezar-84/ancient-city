@@ -1,6 +1,8 @@
 import { useMemo, type ReactNode } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useApp } from '../store'
+import { useCity } from '../cities/active'
+import { cityAsset } from '../cities/types'
 import { formatYear, useT } from '../i18n'
 import { LANDMARKS } from '../content/landmarks'
 import { TIMELINE, ERAS } from '../content/timeline'
@@ -44,6 +46,7 @@ function voiceFor(l: Landmark) {
 /** A4 printable visitor guide: open #/guide and use the browser's Print → Save as PDF. */
 export default function PrintGuide() {
   const t = useT()
+  const city = useCity()
   const lang = useApp((s) => s.lang)
   usePrintPage('a4')
   const fit = useFit(210)
@@ -72,7 +75,7 @@ export default function PrintGuide() {
 
       {/* cover */}
       <Page n={next()} dark className="cover" >
-        <div className="cover-bg" style={{ backgroundImage: `linear-gradient(180deg, rgba(20,14,9,.1), rgba(20,14,9,.88)), url(/renders/theatre-2.jpg)` }} />
+        <div className="cover-bg" style={{ backgroundImage: `linear-gradient(180deg, rgba(20,14,9,.1), rgba(20,14,9,.88)), url(${cityAsset(city, city.print?.heroBannerRender ?? '/renders/theatre-2.jpg')})` }} />
         <div className="relative mt-auto p-[18mm] pb-[26mm] text-travertine">
           <p className="font-sans text-[10pt] uppercase tracking-[0.35em] text-gold">{t('tagline')}</p>
           <h1 className="mt-2 font-display text-[54pt] leading-none tracking-[0.1em]">HIERAPOLIS</h1>
@@ -192,8 +195,8 @@ export default function PrintGuide() {
               </div>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-3">
-              {render ? <figure><img src={render} alt="" className="h-[62mm] w-full rounded object-cover" /><figcaption className="mt-0.5 font-sans text-[6.5pt] opacity-60">{tr(lang, '3D reconstruction', '3B canlandırma')} — {t('reconstruction')}</figcaption></figure> : archive && <figure><img src={archive.src} alt="" className="h-[62mm] w-full rounded bg-white object-contain" /><figcaption className="mt-0.5 font-sans text-[6.5pt] opacity-60">{archive.credit}</figcaption></figure>}
-              {photo && <figure><img src={photo.src} alt="" className="h-[62mm] w-full rounded object-cover" /><figcaption className="mt-0.5 truncate font-sans text-[6.5pt] opacity-60">{tr(lang, 'Today', 'Bugün')} — {photo.credit}</figcaption></figure>}
+              {render ? <figure><img src={cityAsset(city, render)} alt="" className="h-[62mm] w-full rounded object-cover" /><figcaption className="mt-0.5 font-sans text-[6.5pt] opacity-60">{tr(lang, '3D reconstruction', '3B canlandırma')} — {t('reconstruction')}</figcaption></figure> : archive && <figure><img src={cityAsset(city, archive.src)} alt="" className="h-[62mm] w-full rounded bg-white object-contain" /><figcaption className="mt-0.5 font-sans text-[6.5pt] opacity-60">{archive.credit}</figcaption></figure>}
+              {photo && <figure><img src={cityAsset(city, photo.src)} alt="" className="h-[62mm] w-full rounded object-cover" /><figcaption className="mt-0.5 truncate font-sans text-[6.5pt] opacity-60">{tr(lang, 'Today', 'Bugün')} — {photo.credit}</figcaption></figure>}
             </div>
             <div className="mt-3 grid grid-cols-[1fr_58mm] gap-5">
               <div>

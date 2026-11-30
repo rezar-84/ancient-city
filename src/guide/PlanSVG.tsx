@@ -1,12 +1,13 @@
-import { LANDMARKS } from '../content/landmarks'
-import { PLAN, PLAN_VIEW } from '../content/plan'
-import { RUINS, RUIN_LABELS } from '../content/ruins'
+import { getCity, useCity } from '../cities/active'
+import { cityAsset } from '../cities/types'
+import { pickL10n } from '../content/types'
 import type { Lang } from '../store'
-import { GRID } from '../content/grid'
 
 /** Static archaeological plan (for print), drawn from the same data as the 3D scene. */
 /** Hippodamian grid lines (lat/lon polylines) for the plan, same parameters as the 3D whole-city layer. */
 export function gridLines(): Array<[number, number][]> {
+  const GRID = getCity().grid
+  if (!GRID) return []
   const lat0 = GRID.axisFrom[0], mLat = 111320, mLon = 111320 * Math.cos((lat0 * Math.PI) / 180)
   const toM = ([la, lo]: [number, number]) => [(lo - GRID.axisFrom[1]) * mLon, -(la - lat0) * mLat]
   const toLL = (x: number, z: number): [number, number] => [lat0 - z / mLat, GRID.axisFrom[1] + x / mLon]
@@ -23,6 +24,12 @@ export function gridLines(): Array<[number, number][]> {
 }
 
 export function PlanSVG({ lang, width = 700, withLabels = true, highlight, grid = false, fit = false }: { lang: Lang; width?: number; withLabels?: boolean; highlight?: string; grid?: boolean; fit?: boolean }) {
+  const city = useCity()
+  const LANDMARKS = city.landmarks
+  const PLAN = city.plan
+  const PLAN_VIEW = city.planView
+  const RUINS = city.ruins
+  const RUIN_LABELS = city.ruinLabels
   const { s, n, w, e } = PLAN_VIEW
   const kx = Math.cos(((s + n) / 2) * Math.PI / 180)
   const aspect = (n - s) / ((e - w) * kx)
@@ -39,7 +46,7 @@ export function PlanSVG({ lang, width = 700, withLabels = true, highlight, grid 
         <clipPath id="city-clip"><path d={path(PLAN.walls.flat() as Array<[number, number]>, true)} /></clipPath>
         <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#8a6a4a" strokeWidth="1" opacity=".45" /></pattern>
       </defs>
-      <image href={PLAN_VIEW.underlay} x={PLAN_VIEW.imgBox ? px(PLAN_VIEW.imgBox.n, PLAN_VIEW.imgBox.w)[0] : 0} y={PLAN_VIEW.imgBox ? px(PLAN_VIEW.imgBox.n, PLAN_VIEW.imgBox.w)[1] : 0}
+      <image href={cityAsset(city, PLAN_VIEW.underlay)} x={PLAN_VIEW.imgBox ? px(PLAN_VIEW.imgBox.n, PLAN_VIEW.imgBox.w)[0] : 0} y={PLAN_VIEW.imgBox ? px(PLAN_VIEW.imgBox.n, PLAN_VIEW.imgBox.w)[1] : 0}
         width={PLAN_VIEW.imgBox ? px(PLAN_VIEW.imgBox.s, PLAN_VIEW.imgBox.e)[0] - px(PLAN_VIEW.imgBox.n, PLAN_VIEW.imgBox.w)[0] : W}
         height={PLAN_VIEW.imgBox ? px(PLAN_VIEW.imgBox.s, PLAN_VIEW.imgBox.e)[1] - px(PLAN_VIEW.imgBox.n, PLAN_VIEW.imgBox.w)[1] : H}
         preserveAspectRatio="none" filter="url(#sepia)" opacity="0.55" />
@@ -55,7 +62,7 @@ export function PlanSVG({ lang, width = 700, withLabels = true, highlight, grid 
         </g>
       )}
       {RUINS.map((r, i) => <path key={'r' + i} d={path(r.p, r.c)} fill={r.c ? (r.k === 'tomb' ? 'rgba(122,90,58,.35)' : 'rgba(90,59,38,.25)') : 'none'} stroke={r.k === 'tomb' ? '#7a5a3a' : '#3b281a'} strokeWidth={r.k === 'wall' ? 2 : 0.9} />)}
-      {withLabels && RUIN_LABELS.map((l) => { const [x, y] = px(l.lat, l.lon); return <text key={l.en + l.lat} x={x + 6} y={y - 4} fontSize={8.5} fontStyle="italic" fill="#3b281a">{l[lang]}</text> })}
+      {withLabels && RUIN_LABELS.map((l) => { const [x, y] = px(l.lat, l.lon); return <text key={l.en + l.lat} x={x + 6} y={y - 4} fontSize={8.5} fontStyle="italic" fill="#3b281a">{pickL10n(l, lang)}</text> })}
       {PLAN.walls.map((wl, i) => <path key={i} d={path(wl)} fill="none" stroke="#2b2118" strokeWidth={3} strokeLinejoin="round" />)}
       {PLAN.streets.map((st, i) => <path key={i} d={path(st.line)} fill="none" stroke="#b5653f" strokeWidth={st.main ? 4 : 2} strokeLinecap="round" opacity={0.85} />)}
       {LANDMARKS.map((l, i) => {

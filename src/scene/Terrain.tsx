@@ -4,6 +4,8 @@ import { useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 import type { Terrain as TerrainData } from './terrainData'
 import { useApp } from '../store'
+import { useCity } from '../cities/active'
+import { cityAsset } from '../cities/types'
 
 /** Shared uniforms so other materials (buildings) can follow plan mode. */
 export const sceneUniforms = {
@@ -43,7 +45,12 @@ const isSmall = typeof window !== 'undefined' && Math.min(window.innerWidth, win
 
 export function Terrain({ data }: { data: TerrainData }) {
   const { meta, heights } = data
-  const [tex, texAncient] = useTexture(isSmall ? ['/terrain/sat_2k.jpg', '/terrain/sat_ancient_2k.jpg'] : ['/terrain/sat.jpg', '/terrain/sat_ancient.jpg'])
+  const city = useCity()
+  const [tex, texAncient] = useTexture(
+    isSmall
+      ? [cityAsset(city, '/terrain/sat_2k.jpg'), cityAsset(city, '/terrain/sat_ancient_2k.jpg')]
+      : [cityAsset(city, '/terrain/sat.jpg'), cityAsset(city, '/terrain/sat_ancient.jpg')],
+  )
   const maxAniso = useThree((st) => st.gl.capabilities.getMaxAnisotropy())
   for (const t of [tex, texAncient]) {
     const a = Math.min(16, Math.max(4, maxAniso))

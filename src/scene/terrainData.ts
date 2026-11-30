@@ -1,5 +1,6 @@
-/** Loads the baked terrain (public/terrain) and exposes metric helpers.
- * Local frame: 1 unit = 1 m, origin = bbox centre, +X east, -Z north, Y = elevation - minH. */
+/** Loads the baked terrain (public/cities/<id>/terrain) and exposes metric helpers.
+ * Local frame: 1 unit = 1 m, origin = bbox centre, +X east, -Z north, Y = elevation - minH.
+ * Kept import-free so standalone Node unit tests can evaluate it directly. */
 export interface TerrainMeta {
   bbox: { s: number; n: number; w: number; e: number }
   lat0: number; lon0: number; grid: number
@@ -7,6 +8,7 @@ export interface TerrainMeta {
   mPerDegLon: number; mPerDegLat: number; credits: string
 }
 export interface Terrain {
+  cityId: string
   meta: TerrainMeta
   heights: Float32Array
   /** Exact height on the rendered terrain triangles at local x,z. */
@@ -22,17 +24,36 @@ export function terrainCellHeight(h00: number, h10: number, h01: number, h11: nu
     : h11 + (h01 - h11) * (1 - u) + (h10 - h11) * (1 - v)
 }
 
-let promise: Promise<Terrain> | null = null
-let cached: Terrain | null = null
+let activeCityId = 'hierapolis'
+let activeAssetBase = '/cities/hierapolis'
+const promises = new Map<string, Promise<Terrain>>()
+const cache = new Map<string, Terrain>()
 
-export function getTerrain(): Terrain | null { return cached }
+export function setActiveTerrainCity(cityId: string, assetBase: string) {
+  activeCityId = cityId
+  activeAssetBase = assetBase
+}
 
-export function loadTerrain(): Promise<Terrain> {
-  if (promise) return promise
-  promise = (async () => {
+export function getTerrain(cityId = activeCityId): Terrain | null {
+  return cache.get(cityId) ?? null
+}
+
+export function loadTerrain(cityId = activeCityId, assetBase?: string): Promise<Terrain> {
+  const base = (assetBase ?? (cityId === activeCityId ? activeAssetBase : `/cities/${cityId}`)).replace(/\/$/, '')
+  const existing = promises.get(cityId)
+  if (existing) return existing
+  const p = (async () => {
+    const metaUrl = `${base}/terrain/meta.json`
+    const binUrl = `${base}/terrain/height.bin`
     const [meta, buf] = await Promise.all([
-      fetch('/terrain/meta.json').then((r) => r.json() as Promise<TerrainMeta>),
-      fetch('/terrain/height.bin').then((r) => r.arrayBuffer()),
+      fetch(metaUrl).then((r) => {
+        if (!r.ok) throw new Error(`Failed to load ${metaUrl} (${r.status})`)
+        return r.json() as Promise<TerrainMeta>
+      }),
+      fetch(binUrl).then((r) => {
+        if (!r.ok) throw new Error(`Failed to load ${binUrl} (${r.status})`)
+        return r.arrayBuffer()
+      }),
     ])
     const heights = new Float32Array(buf)
     const g = meta.grid
@@ -55,8 +76,13 @@ export function loadTerrain(): Promise<Terrain> {
       meta.lat0 - z / meta.mPerDegLat,
       meta.lon0 + x / meta.mPerDegLon,
     ]
-    cached = { meta, heights, heightAt, toLocal, toLatLon }
-    return cached
-  })()
-  return promise
+    const t: Terrain = { cityId, meta, heights, heightAt, toLocal, toLatLon }
+    cache.set(cityId, t)
+    return t
+  })().catch((err) => {
+    promises.delete(cityId)
+    throw err
+  })
+  promises.set(cityId, p)
+  return p
 }

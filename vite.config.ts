@@ -7,7 +7,7 @@ import { join, relative } from 'node:path'
 /** Build-only: write a { "/path": contentHash } manifest of public media into dist/sw.js, so the service
  *  worker serves those files cache-first and re-downloads only files whose content changed. */
 function mediaManifest(): Plugin {
-  const DIRS = ['terrain', 'models', 'tex', 'img', 'renders', 'art', 'characters', 'audio', 'brand']
+  const DIRS = ['cities', 'terrain', 'models', 'tex', 'img', 'renders', 'art', 'characters', 'audio', 'brand']
   const SKIP = /\.(md|txt|json|usdz)$/i // docs/licences, small JSON meta, and AR Quick Look files (opened outside the page)
   let outDir = 'dist'
   return {
@@ -30,21 +30,23 @@ function mediaManifest(): Plugin {
   }
 }
 
-/** Dev-only: POST /__save-render?id=<slug> with a JPEG data URL body -> public/renders/<slug>.jpg */
+/** Dev-only: POST /__save-render?id=<slug>&city=<id> with a JPEG data URL body -> public/cities/<city>/renders/<slug>.jpg */
 function saveRenders(): Plugin {
   return {
     name: 'save-renders',
     apply: 'serve',
     configureServer(server) {
       server.middlewares.use('/__save-render', (req, res) => {
-        const id = new URL(req.url ?? '', 'http://x').searchParams.get('id') ?? ''
-        if (req.method !== 'POST' || !/^[a-z0-9-]+$/.test(id)) { res.statusCode = 400; res.end('bad'); return }
+        const params = new URL(req.url ?? '', 'http://x').searchParams
+        const id = params.get('id') ?? ''
+        const city = params.get('city') ?? 'hierapolis'
+        if (req.method !== 'POST' || !/^[a-z0-9-]+$/.test(id) || !/^[a-z0-9-]+$/.test(city)) { res.statusCode = 400; res.end('bad'); return }
         let body = ''
         req.on('data', (c) => (body += c))
         req.on('end', () => {
           const b64 = body.replace(/^data:image\/jpeg;base64,/, '')
-          mkdirSync('public/renders', { recursive: true })
-          writeFileSync(`public/renders/${id}.jpg`, Buffer.from(b64, 'base64'))
+          mkdirSync(`public/cities/${city}/renders`, { recursive: true })
+          writeFileSync(`public/cities/${city}/renders/${id}.jpg`, Buffer.from(b64, 'base64'))
           res.end('ok')
         })
       })

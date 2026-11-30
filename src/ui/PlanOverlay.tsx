@@ -1,17 +1,24 @@
 import { useApp } from '../store'
 import { formatYear, useT } from '../i18n'
-import { LANDMARKS } from '../content/landmarks'
-import { lname } from '../content/types'
-import { ERAS, TIMELINE } from '../content/timeline'
-import { HISTORIC_MAPS } from '../content/images'
+import { useCity } from '../cities/active'
+import { cityAsset } from '../cities/types'
+import { lname, pickL10n } from '../content/types'
 import { Lightbox } from './LandmarkPanel'
 import { useState } from 'react'
-import { GRID } from '../content/grid'
-
-const MIN = -200, MAX = 1400
 
 export function PlanOverlay() {
   const t = useT()
+  const city = useCity()
+  const [MIN, MAX] = city.yearRange
+  const LANDMARKS = city.landmarks
+  const ERAS = city.eras
+  const TIMELINE = city.timeline
+  const GRID = city.grid
+  const historicMaps = (city.print?.historicMaps ?? []).map((m) => ({
+    src: cityAsset(city, m.src),
+    credit: pickL10n(m, useApp.getState().lang),
+    caption: { en: m.en, tr: m.tr ?? m.en },
+  }))
   const lang = useApp((s) => s.lang)
   const mode = useApp((s) => s.mode)
   const year = useApp((s) => s.year)
@@ -43,15 +50,15 @@ export function PlanOverlay() {
             )
           })}
         </ol>
-        <p className="mt-3 border-t border-ink/20 pt-2 text-[11px] leading-snug text-ink/60">{t('planNote')}</p>
-        {showGrid && <p className="mt-2 text-[11px] leading-snug text-ink/60">{GRID.note[lang]}</p>}
+        <p className="mt-3 border-t border-ink/20 pt-2 text-[11px] leading-snug text-ink/60">{city.planNote ? pickL10n(city.planNote, lang) : t('planNote')}</p>
+        {showGrid && GRID && <p className="mt-2 text-[11px] leading-snug text-ink/60">{pickL10n(GRID.note, lang)}</p>}
         <p className="mt-2 text-[11px] leading-snug text-ink/50">{t('planHint')}</p>
       </div>
 
-      {HISTORIC_MAPS.length > 0 && (
-        <button className="glass btn-ghost absolute left-2.5 top-14 z-10 text-xs sm:left-4 sm:top-20 sm:text-sm md:left-72" onClick={() => setMaps(true)}>🗺 {t('historicMaps')} · {HISTORIC_MAPS.length}</button>
+      {historicMaps.length > 0 && (
+        <button className="glass btn-ghost absolute left-2.5 top-14 z-10 text-xs sm:left-4 sm:top-20 sm:text-sm md:left-72" onClick={() => setMaps(true)}>🗺 {t('historicMaps')} · {historicMaps.length}</button>
       )}
-      {maps && <Lightbox items={HISTORIC_MAPS} index={0} onClose={() => setMaps(false)} />}
+      {maps && <Lightbox items={historicMaps} index={0} onClose={() => setMaps(false)} />}
 
       {/* timeline */}
       <div className={'glass absolute inset-x-2.5 bottom-[calc(max(0.625rem,env(safe-area-inset-bottom))+64px)] z-10 mx-auto max-w-4xl rounded-2xl px-4 py-2.5 sm:inset-x-3 sm:bottom-5 sm:px-5 sm:py-3 ' + (selected ? 'sm:left-6 sm:right-[460px]' : 'sm:inset-x-6')}>

@@ -2,26 +2,29 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useApp } from '../store'
 import { formatYear, useT } from '../i18n'
-import { LANDMARKS } from '../content/landmarks'
-import { lname } from '../content/types'
+import { useCity } from '../cities/active'
+import { cityAsset } from '../cities/types'
+import { lname, pickL10n } from '../content/types'
 import { duckAmbient } from './ambient'
 import type { Img } from '../content/types'
 
 export function LandmarkPanel() {
   const t = useT()
+  const city = useCity()
   const lang = useApp((s) => s.lang)
   const era = useApp((s) => s.mode === 'plan' ? 'ancient' : s.era)
   const selected = useApp((s) => s.selected)
   const mode = useApp((s) => s.mode)
   const [playing, setPlaying] = useState(false)
   const audio = useRef<HTMLAudioElement | null>(null)
-  const l = LANDMARKS.find((x) => x.id === selected)
+  const l = city.landmarks.find((x) => x.id === selected)
 
-  useEffect(() => { audio.current?.pause(); setPlaying(false) }, [selected, lang])
+  useEffect(() => { audio.current?.pause(); setPlaying(false) }, [selected, lang, city.id])
   useEffect(() => () => audio.current?.pause(), [])
 
   const open = !!l && mode !== 'tour' && mode !== 'intro'
-  const src = l?.audio?.[lang]
+  const rawSrc = l?.audio?.[lang]
+  const src = rawSrc ? cityAsset(city, rawSrc) : undefined
   const toggleAudio = () => {
     if (!src) return
     if (playing) { audio.current?.pause(); setPlaying(false); duckAmbient(false); return }
@@ -44,11 +47,17 @@ export function LandmarkPanel() {
     >
       {l && (
         <div>
-          <Gallery key={l.id + lang} renders={l.renders ?? []} paintings={l.paintings ?? []} photos={l.images} name={lname(l, lang, era)} />
+          <Gallery
+            key={city.id + l.id + lang}
+            renders={(l.renders ?? []).map((r) => cityAsset(city, r))}
+            paintings={(l.paintings ?? []).map((p) => cityAsset(city, p))}
+            photos={l.images.map((im) => ({ ...im, src: cityAsset(city, im.src) }))}
+            name={lname(l, lang, era)}
+          />
           <div className="p-5 sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[11px] uppercase tracking-[0.25em] text-gold">{l.period[lang]}</p>
+                <p className="text-[11px] uppercase tracking-[0.25em] text-gold">{pickL10n(l.period, lang)}</p>
                 <h2 className="mt-1 font-display text-2xl leading-tight">{lname(l, lang, era)}</h2>
                 <p className="mt-0.5 text-xs text-travertine/50">{formatYear(l.built, lang)}{l.until ? ` – ${formatYear(l.until, lang)}` : ''}</p>
               </div>

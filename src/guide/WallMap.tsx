@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useApp, type Lang } from '../store'
+import { getCity } from '../cities/active'
+import { cityAsset } from '../cities/types'
 import { formatYear, useT } from '../i18n'
 import { LANDMARKS } from '../content/landmarks'
 import { PLAN_VIEW } from '../content/plan'
@@ -63,7 +65,10 @@ const HISTORIC = [
 
 const DEFAULT_LAYERS: LayerId[] = ['underlay', 'relief', 'contours', 'zones', 'ruins', 'walls', 'streets', 'tour', 'monuments', 'labels', 'graticule']
 
-const cardImage = (l: Landmark) => l.renders?.[0] ?? l.paintings?.[0] ?? l.images.find((im) => im.kind !== 'archive')?.src ?? l.images[0]?.src
+const cardImage = (l: Landmark) => {
+  const raw = l.renders?.[0] ?? l.paintings?.[0] ?? l.images.find((im) => im.kind !== 'archive')?.src ?? l.images[0]?.src
+  return raw ? cityAsset(getCity(), raw) : undefined
+}
 
 /** Callouts around the map: west half on the left, east half on the right, each column in north-to-south order. */
 function placeCards(L: Layout, proj: ReturnType<typeof makeProjector>) {
