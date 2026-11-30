@@ -2,9 +2,15 @@ import { useApp } from '../store'
 import { useT } from '../i18n'
 import { LangSwitch, SoundMenu } from './TopBar'
 import { startAmbient } from './ambient'
+import { useCity } from '../cities/active'
+import { CITY_LIST } from '../cities/registry'
+import { cityHash } from '../cities/routing'
+import { pickL10n } from '../content/types'
 
 export function Intro() {
   const t = useT()
+  const city = useCity()
+  const lang = useApp((s) => s.lang)
   const mode = useApp((s) => s.mode)
   const hidden = mode !== 'intro'
   return (
@@ -17,11 +23,25 @@ export function Intro() {
       aria-hidden={hidden}
     >
       <div className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] pointer-events-auto flex items-center gap-2 sm:right-5 sm:top-5">{!hidden && <><SoundMenu /><LangSwitch /></>}</div>
-      <p className="mb-3 max-w-[22rem] px-6 font-sans text-[10px] uppercase leading-relaxed tracking-[0.25em] text-gold sm:max-w-none sm:text-xs sm:tracking-[0.35em]">{t('tagline')}</p>
+      {!hidden && CITY_LIST.length > 1 && (
+        <div className="pointer-events-auto absolute left-3 top-[max(0.75rem,env(safe-area-inset-top))] flex items-center gap-1 rounded-full glass p-1 text-xs sm:left-5 sm:top-5">
+          {CITY_LIST.map((c) => (
+            <button
+              key={c.id}
+              aria-pressed={c.id === city.id}
+              className={(c.id === city.id ? 'btn-active' : 'btn-ghost') + ' px-3 py-1'}
+              onClick={() => { if (c.id !== city.id) window.location.hash = cityHash(c.id) }}
+            >
+              {pickL10n(c.name, lang)}
+            </button>
+          ))}
+        </div>
+      )}
+      <p className="mb-3 max-w-[22rem] px-6 font-sans text-[10px] uppercase leading-relaxed tracking-[0.25em] text-gold sm:max-w-none sm:text-xs sm:tracking-[0.35em]">{pickL10n(city.tagline, lang)}</p>
       <h1 className="font-display text-[13.5vw] font-bold leading-none tracking-[0.06em] text-travertine drop-shadow-[0_4px_30px_rgba(0,0,0,.6)] sm:text-8xl sm:tracking-[0.12em]">
-        {t('title').toUpperCase()}
+        {pickL10n(city.name, lang).toUpperCase()}
       </h1>
-      <p className="mt-3 max-w-xl px-6 font-serif text-lg italic text-travertine/90 sm:mt-4 sm:text-2xl">{t('subtitle')}</p>
+      <p className="mt-3 max-w-xl px-6 font-serif text-lg italic text-travertine/90 sm:mt-4 sm:text-2xl">{pickL10n(city.subtitle, lang)}</p>
       {!hidden && (
         <div className="pointer-events-auto mt-7 flex w-full max-w-sm flex-col gap-2.5 px-6 sm:mt-10 sm:w-auto sm:max-w-none sm:flex-row sm:flex-wrap sm:justify-center sm:gap-3 sm:px-4">
           <button className="btn-gold justify-center px-7 py-3 text-base" onClick={() => { startAmbient(); useApp.getState().setMode('explore') }}>
@@ -29,16 +49,24 @@ export function Intro() {
           </button>
           <button
             className="btn justify-center border border-travertine/40 px-7 py-3 text-base text-travertine hover:bg-white/10"
+            onClick={() => { startAmbient(); useApp.getState().setEra('ancient'); useApp.getState().setMode('plan') }}
+          >
+            ▦ {t('plan')}
+          </button>
+          <button
+            className="btn justify-center border border-travertine/40 px-7 py-3 text-base text-travertine hover:bg-white/10"
             onClick={() => { startAmbient(); useApp.getState().setMode('tour'); useApp.getState().setTour(0, true) }}
           >
             ▶ {t('tour')}
           </button>
-          <button
-            className="btn justify-center border border-gold/60 px-7 py-3 text-base text-gold hover:bg-gold/10"
-            onClick={() => { startAmbient(); useApp.getState().setMode('choose') }}
-          >
-            ⚑ {t('walk')}
-          </button>
+          {city.capabilities.walk && (
+            <button
+              className="btn justify-center border border-gold/60 px-7 py-3 text-base text-gold hover:bg-gold/10"
+              onClick={() => { startAmbient(); useApp.getState().setMode('choose') }}
+            >
+              ⚑ {t('walk')}
+            </button>
+          )}
         </div>
       )}
       <div className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-0 right-0 flex flex-col items-center gap-2 px-4 sm:flex-row sm:justify-center sm:gap-4">

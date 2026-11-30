@@ -1,4 +1,4 @@
-import { Suspense, lazy, use, useEffect, useRef } from 'react'
+import { Suspense, lazy, use, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer, OrbitControls, PerformanceMonitor, Stats } from '@react-three/drei'
 import * as THREE from 'three'
@@ -22,10 +22,8 @@ import { WalkControls, walk } from '../walk/WalkControls'
 import { Crowd } from '../walk/Crowd'
 import { capturePipeline, installCapture } from './captureRenders'
 import { useApp } from '../store'
-import { getCity } from '../cities/active'
-import { useState } from 'react'
+import { getCity, useCity } from '../cities/active'
 
-const terrainPromise = loadTerrain()
 patchFogChunks()
 const PostFX = lazy(() => import('./PostFX'))
 const TodayTiles = lazy(() => import('./TodayTiles'))
@@ -40,10 +38,12 @@ const SHADOW_REFRESH_FRAMES = 30
 
 
 function World() {
+  const city = useCity()
+  const terrainPromise = useMemo(() => loadTerrain(city.id, city.assetBase), [city.id, city.assetBase])
   const data = use(terrainPromise)
   const era = useApp((s) => s.era)
   const walking = useApp((s) => s.mode === 'walk')
-  // mount the Today tiles on the first switch and keep them alive afterwards (one API session per visit)
+  // mount the Today tiles on the first switch and keep them alive afterwards (one API session per city visit)
   const [tilesWanted, setTilesWanted] = useState(false)
   useEffect(() => { if (era === 'today') setTilesWanted(true) }, [era])
   return (
@@ -52,7 +52,7 @@ function World() {
       <City terrain={data} />
       <CityGrid terrain={data} />
       <CityDetails terrain={data} />
-      <Crowd terrain={data} />
+      {city.capabilities.walk && <Crowd terrain={data} />}
       <Torches terrain={data} />
       <Water terrain={data} />
       {!walking && <Pins terrain={data} />}
@@ -244,6 +244,7 @@ function Controls() {
 }
 
 export function Experience() {
+  const city = useCity()
   const showPerf = useApp((s) => s.showPerf)
   const mode = useApp((s) => s.mode)
   const maxDpr = Math.min(window.devicePixelRatio, 1.75)
@@ -282,7 +283,7 @@ export function Experience() {
       <Controls />
       <IntroOrbit />
       <Navigation />
-      <WalkControls />
+      {city.capabilities.walk && <WalkControls />}
       <ModeCamera />
       {showPerf && <Stats />}
     </Canvas>

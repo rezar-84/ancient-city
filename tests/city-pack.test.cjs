@@ -53,3 +53,20 @@ test('store.setMode redirects walk and choose to explore when walk capability is
   useApp.getState().setMode('walk')
   assert.equal(useApp.getState().mode, 'walk')
 })
+
+test('parseHashRoute handles city-prefixed routes, legacy Hierapolis aliases, and unknown city fallback', () => {
+  const { parseHashRoute, cityHash } = loadTs('src/cities/routing.ts')
+  const known = ['hierapolis', 'aphrodisias']
+  const norm = (o) => JSON.parse(JSON.stringify(o))
+  assert.deepEqual(norm(parseHashRoute('', known)), { cityId: 'hierapolis', route: 'home' })
+  assert.deepEqual(norm(parseHashRoute('#/guide', known)), { cityId: 'hierapolis', route: 'guide' })
+  assert.deepEqual(norm(parseHashRoute('#/wallmap?landscape', known)), { cityId: 'hierapolis', route: 'wallmap' })
+  assert.deepEqual(norm(parseHashRoute('#/poster', known)), { cityId: 'hierapolis', route: 'poster' })
+  assert.deepEqual(norm(parseHashRoute('#/place/theatre', known)), { cityId: 'hierapolis', route: 'place', placeId: 'theatre' })
+  assert.deepEqual(norm(parseHashRoute('#/aphrodisias', known)), { cityId: 'aphrodisias', route: 'home', unknownCity: false })
+  assert.deepEqual(norm(parseHashRoute('#/aphrodisias/guide', known)), { cityId: 'aphrodisias', route: 'guide', unknownCity: false })
+  assert.deepEqual(norm(parseHashRoute('#/aphrodisias/place/tetrapylon', known)), { cityId: 'aphrodisias', route: 'place', placeId: 'tetrapylon', unknownCity: false })
+  // Negative case: unknown city falls back cleanly to default without throwing
+  assert.deepEqual(norm(parseHashRoute('#/atlantis/guide', known)), { cityId: 'hierapolis', route: 'guide', unknownCity: true })
+  assert.equal(cityHash('aphrodisias', 'guide'), '#/aphrodisias/guide')
+})
