@@ -1,0 +1,55 @@
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const vm = require('node:vm')
+const ts = require('typescript')
+
+function loadTs(filePath, requireFn = require, globals = {}) {
+  const code = ts.transpileModule(
+    fs.readFileSync(filePath, 'utf8').replaceAll('import.meta.env.DEV', 'false'),
+    { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
+  ).outputText
+  const context = { exports: {}, require: requireFn, ...globals }
+  vm.runInNewContext(code, context, { filename: filePath })
+  return context.exports
+}
+
+test('pickL10n and pickL10nList fall back to English for missing languages', () => {
+  const { pickL10n, pickL10nList, lname } = loadTs('src/content/types.ts')
+  assert.equal(pickL10n({ en: 'Theatre', tr: 'Tiyatro' }, 'tr'), 'Tiyatro')
+  assert.equal(pickL10n({ en: 'Theatre', tr: 'Tiyatro' }, 'el'), 'Theatre')
+  assert.equal(pickL10n({ en: 'Theatre' }, 'tr'), 'Theatre')
+  assert.equal(pickL10n(undefined, 'en'), '')
+  assert.deepEqual(pickL10nList({ en: ['A'], tr: ['B'] }, 'de'), ['A'])
+  assert.equal(lname({ name: { en: 'Baths', tr: 'Hamam' }, nameToday: { en: 'Museum' } }, 'tr', 'today'), 'Museum')
+})
+
+test('cityAsset prefixes city-specific paths and preserves shared engine assets', () => {
+  const { cityAsset } = loadTs('src/cities/types.ts')
+  const pack = { assetBase: '/cities/hierapolis' }
+  assert.equal(cityAsset(pack, '/terrain/meta.json'), '/cities/hierapolis/terrain/meta.json')
+  assert.equal(cityAsset(pack, 'img/theatre_1.jpg'), '/cities/hierapolis/img/theatre_1.jpg')
+  assert.equal(cityAsset(pack, '/cities/hierapolis/img/a.jpg'), '/cities/hierapolis/img/a.jpg')
+  // shared engine assets must never be rewritten under a city directory
+  assert.equal(cityAsset(pack, '/tex/marble_albedo.jpg'), '/tex/marble_albedo.jpg')
+  assert.equal(cityAsset(pack, '/models/citizens/male.glb'), '/models/citizens/male.glb')
+  assert.equal(cityAsset(pack, '/models/animals/sheep.obj'), '/models/animals/sheep.obj')
+  assert.equal(cityAsset(pack, '/brand/yasar-university.svg'), '/brand/yasar-university.svg')
+  assert.equal(cityAsset(pack, '/audio/sfx/breeze.mp3'), '/audio/sfx/breeze.mp3')
+  assert.equal(cityAsset(pack, 'https://example.com/a.jpg'), 'https://example.com/a.jpg')
+})
+
+test('store.setMode redirects walk and choose to explore when walk capability is disabled', () => {
+  const { useApp, registerWalkCapability } = loadTs('src/store.ts', require, {
+    navigator: { language: 'en' },
+    localStorage: { getItem: () => null, setItem: () => {} },
+  })
+  registerWalkCapability(() => false)
+  useApp.getState().setMode('walk')
+  assert.equal(useApp.getState().mode, 'explore')
+  useApp.getState().setMode('choose')
+  assert.equal(useApp.getState().mode, 'explore')
+  registerWalkCapability(() => true)
+  useApp.getState().setMode('walk')
+  assert.equal(useApp.getState().mode, 'walk')
+})

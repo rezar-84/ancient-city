@@ -4,6 +4,7 @@ import { useApp } from '../store'
 import { useT } from '../i18n'
 import { flyTo, orbitPose, rig } from '../scene/camera'
 import { getTerrain } from '../scene/terrainData'
+import { getCity } from '../cities/active'
 
 function zoom(f: number) {
   const ctl = rig.controls, cam = rig.camera
@@ -28,10 +29,12 @@ function faceNorth() {
 export function resetView() {
   const t = getTerrain()
   if (!t) return
-  const [cx, cz] = t.toLocal(37.9282, 29.1258)
+  const city = getCity()
+  const [cx, cz] = t.toLocal(...city.center)
   const cy = t.heightAt(cx, cz)
-  if (useApp.getState().mode === 'plan') void flyTo([cx, cy + 1900, cz + 1], [cx, cy, cz], 1.6)
-  else void flyTo(orbitPose([cx, cy, cz], 235, 32, 1350), [cx, cy, cz], 1.8)
+  const cam = city.defaultCamera
+  if (useApp.getState().mode === 'plan') void flyTo([cx, cy + cam.planHeight, cz + 1], [cx, cy, cz], 1.6)
+  else void flyTo(orbitPose([cx, cy, cz], cam.explore.bearing, cam.explore.elev, cam.explore.dist), [cx, cy, cz], 1.8)
 }
 
 /** Compass (click = face north), zoom and reset buttons. */

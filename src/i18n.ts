@@ -59,13 +59,13 @@ const STRINGS = {
   historicMaps: { en: 'Historic maps', tr: 'Tarihi haritalar' },
   seeIn3d: { en: 'See in 3D', tr: '3B’de gör' },
   credits: { en: 'Credits', tr: 'Emeği geçenler' },
-} satisfies Record<string, Record<Lang, string>>
+} satisfies Record<string, Record<'en' | 'tr', string>>
 
 export type StrKey = keyof typeof STRINGS
 
 export function useT() {
   const lang = useApp((s) => s.lang)
-  return (k: StrKey) => STRINGS[k][lang]
+  return (k: StrKey) => (STRINGS[k] as Record<string, string>)[lang] ?? STRINGS[k].en
 }
 
 export function formatYear(y: number, lang: Lang) {
