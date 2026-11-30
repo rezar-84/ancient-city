@@ -3,8 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { Terrain } from './terrainData'
 import { BUILDERS, createColonnadedStreet, createNecropolis, createWall, snapToTerrain } from './generators'
-import { LANDMARKS } from '../content/landmarks'
-import { PLAN } from '../content/plan'
+import { useCity } from '../cities/active'
 import { timeGated, useApp } from '../store'
 import { getMaterials } from './materials'
 import { theatreScaenaeDetail } from './generators/house'
@@ -207,6 +206,7 @@ function shadowAll(o: THREE.Object3D) {
 }
 
 export function City({ terrain }: { terrain: Terrain }) {
+  const city = useCity()
   const root = useRef<THREE.Group>(null)
 
   const pieces = useMemo<Piece[]>(() => {
@@ -214,19 +214,20 @@ export function City({ terrain }: { terrain: Terrain }) {
     patchMaterials()
     const out: Piece[] = []
     MONUMENT_FOOTPRINTS.length = 0
+    const builders = { ...BUILDERS, ...(city.builders ?? {}) }
     // monuments
-    for (const l of LANDMARKS) {
-      if (!l.builder || !BUILDERS[l.builder]) continue
+    for (const l of city.landmarks) {
+      if (!l.builder || !builders[l.builder]) continue
       let g: THREE.Group
-      if (l.id === 'apollo') {
+      if (l.eraPhases) {
         g = new THREE.Group()
-        g.name = 'Temple of Apollo'
-        const hellenistic = BUILDERS.temple({ ...(l.builderOpts ?? {}), eraPhase: 'hellenistic', columnHeight: 7.5 })
-        const roman = BUILDERS.temple({ ...(l.builderOpts ?? {}), eraPhase: 'roman' })
+        g.name = l.name.en
+        const hellenistic = builders[l.builder]({ ...(l.builderOpts ?? {}), ...(l.eraPhases.earlyOpts ?? {}) })
+        const roman = builders[l.builder]({ ...(l.builderOpts ?? {}), ...(l.eraPhases.lateOpts ?? {}) })
         g.add(hellenistic, roman)
-        g.userData.eraPhases = { hellenistic, roman, splitYear: 190 }
+        g.userData.eraPhases = { hellenistic, roman, splitYear: l.eraPhases.splitYear }
       } else {
-        g = BUILDERS[l.builder](l.builderOpts ?? {})
+        g = builders[l.builder](l.builderOpts ?? {})
       }
       if (l.builder === 'theatre') {
         // Richer Severan stage front aligned with actual theatre options and open stage portals
@@ -247,17 +248,21 @@ export function City({ terrain }: { terrain: Terrain }) {
       if (back) { x -= Math.sin(yaw) * back; z -= Math.cos(yaw) * back }
       const box = new THREE.Box3().setFromObject(g)
       const r = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * 0.35
-      let baseY = l.builderOpts?.sink !== undefined
-        ? terrain.heightAt(x, z) - Number(l.builderOpts.sink)
-        : groundUnder(terrain, x, z, r)
-      if (l.builder === 'frontinusGate' || l.builder === 'byzantineGate' || l.builder === 'temple') {
-        baseY = terrain.heightAt(x, z)
-      } else if (l.builder === 'agora' || l.builder === 'baths') {
-        baseY = terrain.heightAt(x, z) + 0.8
-      } else if (l.builder === 'martyrium') {
-        baseY = terrain.heightAt(x, z) + 0.55
-      } else if (l.builder === 'church') {
-        baseY = terrain.heightAt(x, z) + (l.id === 'philip-church' ? 0.6 : 0.05)
+      let baseY = l.groundOffset !== undefined
+        ? terrain.heightAt(x, z) + l.groundOffset
+        : l.builderOpts?.sink !== undefined
+          ? terrain.heightAt(x, z) - Number(l.builderOpts.sink)
+          : groundUnder(terrain, x, z, r)
+      if (l.groundOffset === undefined) {
+        if (l.builder === 'frontinusGate' || l.builder === 'byzantineGate' || l.builder === 'temple') {
+          baseY = terrain.heightAt(x, z)
+        } else if (l.builder === 'agora' || l.builder === 'baths') {
+          baseY = terrain.heightAt(x, z) + 0.8
+        } else if (l.builder === 'martyrium') {
+          baseY = terrain.heightAt(x, z) + 0.55
+        } else if (l.builder === 'church') {
+          baseY = terrain.heightAt(x, z) + 0.05
+        }
       }
       if (l.builder === 'latrine') {
         // Place the walkable entrance at local +Z on the terrain at the
@@ -267,20 +272,21 @@ export function City({ terrain }: { terrain: Terrain }) {
       }
       g.position.set(x, baseY, z)
       g.rotation.y = yaw
-      registerFootprint(box, x, z, yaw, l.id, l.built, l.until)
+      registerFootprint(box, x, z, yaw, l.id, l.built, l.until, !!l.passable)
       g.userData.landmark = l.id
       shadowAll(g)
       out.push({ obj: g, built: l.built, until: l.until, id: l.id, flatten: true })
     }
-    // the Sacred Pool basin (built by Water): keep houses and the crowd out of it
-    const pool = LANDMARKS.find((l) => l.id === 'antique-pool')
-    if (pool) {
-      const [px, pz] = terrain.toLocal(pool.lat, pool.lon)
-      registerFootprint(new THREE.Box3(new THREE.Vector3(-17, 0, -13.5), new THREE.Vector3(17, 3, 13.5)), px, pz, 0, pool.id, pool.built, pool.until)
+    // Non-builder landmarks with explicit obstacle footprints (e.g. Sacred Pool basin)
+    for (const l of city.landmarks) {
+      if (!l.footprint) continue
+      const [px, pz] = terrain.toLocal(l.lat, l.lon)
+      const { halfW, halfD, height = 3 } = l.footprint
+      registerFootprint(new THREE.Box3(new THREE.Vector3(-halfW, 0, -halfD), new THREE.Vector3(halfW, height, halfD)), px, pz, 0, l.id, l.built, l.until, !!l.passable)
     }
     // colonnaded streets: precompute segment axes so adjacent sections keep intersecting porticoes clear
     const colSegs: Array<{ ax: number; az: number; dx: number; dz: number; len: number; built: number; until?: number }> = []
-    for (const st of PLAN.streets.filter((s) => s.colonnade)) {
+    for (const st of city.plan.streets.filter((s) => s.colonnade)) {
       for (let i = 1; i < st.line.length; i++) {
         const [ax, az] = terrain.toLocal(...st.line[i - 1])
         const [bx, bz] = terrain.toLocal(...st.line[i])
@@ -329,16 +335,16 @@ export function City({ terrain }: { terrain: Terrain }) {
       }
     })
     // city walls (follow terrain)
-    for (const w of PLAN.walls) {
+    for (const w of city.plan.walls) {
       const pts = w.map(([la, lo]) => terrain.toLocal(la, lo))
       const g = createWall(pts, { heightAt: terrain.heightAt })
       const o = g.userData.origin as { x: number; z: number } | undefined
       if (o) g.position.set(o.x, 0, o.z)
       shadowAll(g)
-      out.push({ obj: g, built: PLAN.wallsBuilt, until: PLAN.wallsUntil, flatten: false })
+      out.push({ obj: g, built: city.plan.wallsBuilt, until: city.plan.wallsUntil, flatten: false })
     }
     // necropoleis
-    PLAN.zones.filter((z) => z.kind === 'necropolis').forEach((zn, i) => {
+    city.plan.zones.filter((z) => z.kind === 'necropolis').forEach((zn, i) => {
       const loc = zn.poly.map(([la, lo]) => terrain.toLocal(la, lo))
       const xs = loc.map((p) => p[0]), zs = loc.map((p) => p[1])
       const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2
@@ -351,7 +357,7 @@ export function City({ terrain }: { terrain: Terrain }) {
       out.push({ obj: g, built: -150, until: 600, flatten: false })
     })
     return out
-  }, [terrain])
+  }, [city, terrain])
 
   useEffect(() => () => pieces.forEach((p) => p.obj.traverse((c) => {
     const m = c as THREE.Mesh

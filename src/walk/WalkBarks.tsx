@@ -4,6 +4,8 @@ import { BARKS } from '../content/barks'
 import { CHARACTERS } from '../content/characters'
 import { langForYear } from '../content/soundscapes'
 import { playBark } from '../audio/engine'
+import { getCity } from '../cities/active'
+import { cityAsset } from '../cities/types'
 import { playCharacterClip, speakCharacterLine, stopCharacterVoice } from '../audio/characterVoice'
 import { NPC_STATE } from './Crowd'
 import { walk } from './WalkControls'
@@ -63,7 +65,7 @@ export function WalkBarks() {
       const dx = NPC_STATE.x[best] - walk.x, dz = NPC_STATE.z[best] - walk.z
       const rightX = Math.cos(walk.yaw), rightZ = -Math.sin(walk.yaw)
       const pan = (dx * rightX + dz * rightZ) / Math.max(0.5, Math.hypot(dx, dz))
-      playBark(`/audio/barks/${b.id}${b.gender === 'any' && female ? '-f' : ''}.mp3`, pan, 0.9 - bd * 0.12)
+      playBark(cityAsset(getCity(), `/audio/barks/${b.id}${b.gender === 'any' && female ? '-f' : ''}.mp3`), pan, 0.9 - bd * 0.12)
       last = now; lastIdx = best
       showLine({ text: b.text, gloss: b.gloss[s.lang] }, 3400)
     }

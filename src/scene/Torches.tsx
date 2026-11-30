@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { Terrain } from './terrainData'
-import { LANDMARKS } from '../content/landmarks'
+import { getCity } from '../cities/active'
 import { useApp, timeGated } from '../store'
 import { gridFrame } from '../walk/spots'
 import { standPoint } from '../walk/FastTravel'
@@ -22,16 +22,20 @@ const LIT_KINDS = new Set(['sacred', 'christian', 'leisure', 'defence', 'civic']
 
 /** Current torch positions (local metres), read by the place audio for night-time crackle. */
 export const TORCH_SPOTS: { list: Array<[number, number, number]> } = { list: [] }
+export function clearTorchSpots() { TORCH_SPOTS.list = [] }
 
 function torchSpots(t: Terrain, year: number, gated: boolean) {
+  const city = getCity()
   const out: Array<[number, number, number]> = []
-  const f = gridFrame(t)
   const add = (x: number, z: number) => out.push([x, t.heightAt(x, z), z])
-  for (let u = 18; u < f.L - 10; u += 36) for (const side of [-1, 1]) {
-    const [x, z] = f.P(u + (side > 0 ? 18 : 0), side * 6.3)
-    add(x, z)
+  if (city.grid) {
+    const f = gridFrame(t)
+    for (let u = 18; u < f.L - 10; u += 36) for (const side of [-1, 1]) {
+      const [x, z] = f.P(u + (side > 0 ? 18 : 0), side * 6.3)
+      add(x, z)
+    }
   }
-  for (const l of LANDMARKS) {
+  for (const l of city.landmarks) {
     if (!LIT_KINDS.has(l.category)) continue
     if (gated && (year < l.built || (l.until !== undefined && year > l.until))) continue
     const s = standPoint(l.id)
@@ -41,12 +45,13 @@ function torchSpots(t: Terrain, year: number, gated: boolean) {
     const rx = fz, rz = -fx
     for (const side of [-1, 1]) add(s.x - fx * 3 + rx * 2.6 * side, s.z - fz * 3 + rz * 2.6 * side)
     // Interior oil-lamp / brazier glow inside covered civic & sacred halls for atmospheric dusk/night walkthroughs
-    if (['latrine', 'baths', 'cathedral', 'martyrium', 'philip-church', 'apollo'].includes(l.id)) {
+    if (l.interiorGlow) {
       const [lx, lz] = t.toLocal(l.lat, l.lon)
       const yaw = THREE.MathUtils.degToRad(l.rotation ?? 0)
       const back = Number(l.builderOpts?.back ?? 0)
       const cx = lx - Math.sin(yaw) * back, cz = lz - Math.cos(yaw) * back
-      out.push([cx, t.heightAt(cx, cz) + (l.id === 'apollo' ? 2.5 : 0.6), cz])
+      const lift = typeof l.interiorGlow === 'object' && l.interiorGlow.heightOffset !== undefined ? l.interiorGlow.heightOffset : 0.6
+      out.push([cx, t.heightAt(cx, cz) + lift, cz])
     }
   }
   return out

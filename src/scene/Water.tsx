@@ -6,6 +6,7 @@ import { buildWater, waterAt, waterUniforms, type WaterVolume } from './water'
 import { sceneUniforms } from './Terrain'
 import { SKY } from './sky'
 import { timeGated, useApp } from '../store'
+import { useCity } from '../cities/active'
 
 /** water volumes of the current scene (Sacred Pool + travertine terraces), read by walk physics */
 export let WATER_VOLUMES: WaterVolume[] = []
@@ -13,11 +14,18 @@ export const waterHere = (x: number, z: number) => (WATER_VOLUMES.length ? water
 
 /** Sacred Pool with its fallen portico, the terraced travertine basins down the cliff, and thermal steam. */
 export default function Water({ terrain }: { terrain: Terrain }) {
-  const built = useMemo(() => buildWater(terrain), [terrain])
+  const city = useCity()
+  const enabled = city.waterPreset === 'hierapolis'
+  const built = useMemo(() => (enabled ? buildWater(terrain) : null), [enabled, terrain])
   const mode = useApp((s) => s.mode)
   useEffect(() => {
+    if (!built) {
+      WATER_VOLUMES = []
+      sceneUniforms.uHole.value.set(0, 0, 0, 0)
+      return
+    }
     WATER_VOLUMES = built.volumes
-    const pool = built.volumes.find((v) => v.id === 'antique-pool')
+    const pool = built.volumes.find((v) => v.kind === 'pool')
     if (pool) {
       // cut the ground out of the basin: an ellipse just inside the coping
       const xs = pool.polygon.map((p) => p[0]), zs = pool.polygon.map((p) => p[1])
@@ -39,6 +47,7 @@ export default function Water({ terrain }: { terrain: Terrain }) {
     }
   }, [built])
   useFrame(() => {
+    if (!built) return
     waterUniforms.uTime.value = sceneUniforms.uTime.value
     const u = built.group.userData.uSteam as { value: number } | undefined
     if (u) u.value = SKY.steam
@@ -52,5 +61,6 @@ export default function Water({ terrain }: { terrain: Terrain }) {
       phases.porticoGroup.visible = !postQuake && (!gated || st.year >= 80)
     }
   })
+  if (!built) return null
   return <primitive object={built.group} visible={mode !== 'plan'} />
 }

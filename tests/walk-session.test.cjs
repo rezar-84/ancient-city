@@ -14,6 +14,8 @@ function setup() {
   const character = { id: 'test-citizen', year: 200 }
   const api = compile('src/walk/CharacterSelect.tsx', id => {
     if (id === '../store') return { useApp }
+    if (id === '../cities/active') return { useCity: () => ({ id: 'hierapolis', assetBase: '/cities/hierapolis', capabilities: { walk: true } }) }
+    if (id === '../cities/types') return { cityAsset: (_p, u) => u }
     if (id === '../content/characters') return { CHARACTERS: [character] }
     if (id === '../ui/ambient') return { startAmbient: () => {} }
     if (id === '../ui/TopBar') return { LangSwitch: () => null }

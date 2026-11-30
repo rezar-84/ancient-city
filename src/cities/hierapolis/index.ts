@@ -31,8 +31,7 @@ export const hierapolisPack: CityPack = {
     tr: 'Yayımlanmış kazı planları (İtalyan Arkeoloji Heyeti, MAIER) ve uydu görüntülerinden çizilmiş şematik plan. Eş yükselti eğrileri 5 m aralıklı.',
   },
   languages: ['en', 'tr'],
-  // Phase 0 keeps root assetBase '' until Phase 1 moves city assets into public/cities/hierapolis
-  assetBase: '',
+  assetBase: '/cities/hierapolis',
   center: [37.9282, 29.1258],
   bbox: { s: 37.91, n: 37.94, w: 29.105, e: 29.143 },
   geoidOffsetM: 36,

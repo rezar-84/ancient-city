@@ -1,21 +1,21 @@
 import { useEffect, useMemo } from 'react'
 import { Html } from '@react-three/drei'
 import type { Terrain } from './terrainData'
-import { LANDMARKS } from '../content/landmarks'
+import { getCity, useCity } from '../cities/active'
 import { lname } from '../content/types'
 import { timeGated, useApp } from '../store'
 import { flyTo, orbitPose } from './camera'
 import type * as THREE from 'three'
 
 export function landmarkTarget(terrain: Terrain, id: string): THREE.Vector3Tuple | null {
-  const l = LANDMARKS.find((x) => x.id === id)
+  const l = getCity().landmarks.find((x) => x.id === id)
   if (!l) return null
   const [x, z] = terrain.toLocal(l.lat, l.lon)
   return [x, terrain.heightAt(x, z) + 6, z]
 }
 
 export function focusLandmark(terrain: Terrain, id: string, duration = 2.4) {
-  const l = LANDMARKS.find((x) => x.id === id)
+  const l = getCity().landmarks.find((x) => x.id === id)
   const t = landmarkTarget(terrain, id)
   if (!l || !t) return Promise.resolve()
   const v = l.view ?? { bearing: 200, elev: 32, dist: 260 }
@@ -25,6 +25,8 @@ export function focusLandmark(terrain: Terrain, id: string, duration = 2.4) {
 }
 
 export function Pins({ terrain }: { terrain: Terrain }) {
+  const city = useCity()
+  const LANDMARKS = city.landmarks
   const mode = useApp((s) => s.mode)
   const lang = useApp((s) => s.lang)
   const era = useApp((s) => s.mode === 'plan' ? 'ancient' : s.era)

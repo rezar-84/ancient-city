@@ -1,6 +1,8 @@
 import type { CSSProperties } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import type { Lang } from '../store'
+import { useCity } from '../cities/active'
+import { cityAsset } from '../cities/types'
 import { formatYear, useT } from '../i18n'
 import { LANDMARKS } from '../content/landmarks'
 import { MODERN, TIMELINE } from '../content/timeline'
@@ -28,6 +30,7 @@ const Layout = {
 
 /** Second A2 sheet: the monuments in detail, full chronology, glossary, research history, method and resources. */
 export function WallMapBack({ orient, theme, lang, style }: { orient: 'portrait' | 'landscape'; theme: Theme; lang: Lang; style: CSSProperties }) {
+  const city = useCity()
   const t = useT()
   const C = PALETTE[theme]
   const P = Layout[orient]
@@ -144,7 +147,7 @@ export function WallMapBack({ orient, theme, lang, style }: { orient: 'portrait'
                       </p>
                     </div>
                   </header>
-                  {img && <img src={img} alt="" className="mt-[1.2mm] w-full rounded-[0.6mm] object-cover" style={{ height: orient === 'portrait' ? '34mm' : '30mm' }} />}
+                  {img && <img src={cityAsset(city, img)} alt="" className="mt-[1.2mm] w-full rounded-[0.6mm] object-cover" style={{ height: orient === 'portrait' ? '34mm' : '30mm' }} />}
                   <p className="mt-[0.8mm] italic leading-tight opacity-80" style={{ fontSize: '6.8pt' }}>{l.period[lang]}</p>
                   <ul className="mt-[0.6mm] leading-[1.22]" style={{ fontSize: `${P.fact}pt` }}>
                     {l.facts[lang].map((f) => <li key={f} className="flex gap-[1mm]"><span style={{ color: col }}>·</span><span>{f}</span></li>)}

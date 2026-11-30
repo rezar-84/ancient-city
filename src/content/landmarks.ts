@@ -321,8 +321,29 @@ const PAINTINGS: Record<string, string[]> = {
   'frontinus-street': ['/art/plateia-roman.jpg'],
 }
 
+/** Declarative engine metadata for Hierapolis landmarks (replaces hardcoded ID checks in shared scene modules). */
+const HIERAPOLIS_META: Record<string, Partial<Landmark>> = {
+  'frontinus-gate': { passable: true },
+  'byzantine-gate-n': { passable: true },
+  'south-gate': { passable: true },
+  'frontinus-street': { passable: true },
+  latrine: { interiorGlow: true },
+  baths: { interiorGlow: true },
+  cathedral: { interiorGlow: true },
+  martyrium: { interiorGlow: true },
+  'philip-church': { interiorGlow: true, groundOffset: 0.6 },
+  apollo: {
+    interiorGlow: { heightOffset: 2.5 },
+    altar: true,
+    eraPhases: { splitYear: 190, earlyOpts: { eraPhase: 'hellenistic', columnHeight: 7.5 }, lateOpts: { eraPhase: 'roman' } },
+  },
+  ploutonion: { altar: true },
+  'antique-pool': { footprint: { halfW: 17, halfD: 13.5, height: 3 } },
+}
+
 export const LANDMARKS: Landmark[] = base.map((l) => ({
   ...l,
+  ...HIERAPOLIS_META[l.id],
   paintings: PAINTINGS[l.id],
   images: IMAGES[l.id] ?? l.images,
   renders: l.builder ? [`/renders/${l.id}.jpg`, `/renders/${l.id}-2.jpg`] : [], audio: { en: audioIf(`/audio/en/${l.id}.mp3`), tr: audioIf(`/audio/tr/${l.id}.mp3`) } }))

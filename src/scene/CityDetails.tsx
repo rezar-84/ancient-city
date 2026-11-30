@@ -5,9 +5,7 @@ import type { Terrain } from './terrainData'
 import { getMaterials } from './materials'
 import { altar, amphoraStack, bench, lampPost, marketStall, milestone, parkedCart, statueOnPedestal, streetFountain, type PropParts } from './generators/props'
 import { createFoliageMaterial, cypress, grassTuft, olive, patchSwayMaterial, plane, shrub, type VegetationParts } from './generators/vegetation'
-import { GRID } from '../content/grid'
-import { PLAN } from '../content/plan'
-import { LANDMARKS } from '../content/landmarks'
+import { useCity } from '../cities/active'
 import { timeGated, useApp } from '../store'
 import { gridFrame, stallSpots } from '../walk/spots'
 import { onStreet, walk } from '../walk/WalkControls'
@@ -60,19 +58,21 @@ function instanced(parts: Parts, places: Place[], t: Terrain, foliageMat?: THREE
 
 /** Street furniture, market stalls, statues, fountains, trees and (in walk mode) grass around you. */
 export function CityDetails({ terrain }: { terrain: Terrain }) {
+  const city = useCity()
+  const grid = city.grid
   const mode = useApp((s) => s.mode)
   const era = useApp((s) => s.era)
   const showGrid = useApp((s) => s.showGrid)
   const year = useApp((s) => s.year)
-  const yr = timeGated(mode) ? year : 200
-  const visible = era === 'ancient' && (showGrid || mode === 'walk') && mode !== 'plan' && yr >= GRID.built && yr <= GRID.until
+  const yr = timeGated(mode) ? year : city.defaultYear
+  const visible = !!grid && era === 'ancient' && (showGrid || mode === 'walk') && mode !== 'plan' && yr >= grid.built && yr <= grid.until
 
   const meshes = useMemo(() => {
-    if (!showGrid && mode !== 'walk') return []
+    if (!grid || (!showGrid && mode !== 'walk')) return []
     const F = gridFrame(terrain), rand = rng(2026)
     const out: THREE.InstancedMesh[] = []
-    const stands = (id: string) => { const l = LANDMARKS.find((x) => x.id === id); return !!l && yr >= l.built && (l.until === undefined || yr <= l.until) }
-    const at = (id: string) => { const l = LANDMARKS.find((x) => x.id === id)!; return terrain.toLocal(l.lat, l.lon) }
+    const stands = (id: string) => { const l = city.landmarks.find((x) => x.id === id); return !!l && yr >= l.built && (l.until === undefined || yr <= l.until) }
+    const at = (id: string) => { const l = city.landmarks.find((x) => x.id === id)!; return terrain.toLocal(l.lat, l.lon) }
 
     // market stalls in the porticoes, facing the street
     const stalls: Place[][] = [[], [], []], amph: Place[] = []
@@ -88,9 +88,9 @@ export function CityDetails({ terrain }: { terrain: Terrain }) {
     // statues along the carriageway, fountains + benches at every 4th junction
     const statues: Place[] = [], fountains: Place[] = [], benches: Place[] = [], lamps: Place[] = []
     for (let u = 45; u < F.L - 40; u += 72) for (const sd of [1, -1]) { const [x, z] = F.P(u, sd * 7.3); statues.push({ x, z, yaw: F.yawV + (sd > 0 ? Math.PI : 0) }) }
-    for (let k = 2; k * GRID.pitchU < F.L - 20; k += 4) for (const sd of [1, -1]) {
-      const [x, z] = F.P(k * GRID.pitchU + 2.6, sd * 14.5); fountains.push({ x, z, yaw: F.yawU })
-      const [bx, bz] = F.P(k * GRID.pitchU + 5.2, sd * 14.5); benches.push({ x: bx, z: bz, yaw: F.yawV + (sd > 0 ? Math.PI : 0) })
+    for (let k = 2; k * grid.pitchU < F.L - 20; k += 4) for (const sd of [1, -1]) {
+      const [x, z] = F.P(k * grid.pitchU + 2.6, sd * 14.5); fountains.push({ x, z, yaw: F.yawU })
+      const [bx, bz] = F.P(k * grid.pitchU + 5.2, sd * 14.5); benches.push({ x: bx, z: bz, yaw: F.yawV + (sd > 0 ? Math.PI : 0) })
     }
     if (yr >= 330) for (let u = 30; u < F.L - 30; u += 40) for (const sd of [1, -1]) { const [x, z] = F.P(u, sd * 6.9); lamps.push({ x, z, yaw: 0 }) }
     out.push(...instanced(statueOnPedestal(), yr < 330 ? statues : statues.filter((_, i) => i % 3 === 0), terrain))
@@ -98,45 +98,50 @@ export function CityDetails({ terrain }: { terrain: Terrain }) {
     out.push(...instanced(bench(), benches, terrain))
     out.push(...instanced(lampPost(), lamps, terrain))
 
-    // milestones and parked carts at the Frontinus Gate; altars before standing temples
+    // milestones and parked carts at the main gate; altars before standing sanctuaries
     const miles: Place[] = [F.P(10, 7.5), F.P(10, -7.5)].map(([x, z]) => ({ x, z, yaw: F.yawU }))
     const parked: Place[] = [F.P(-18, 6), F.P(-24, -5), F.P(-30, 7)].map(([x, z], i) => ({ x, z, yaw: F.yawU + 0.3 * (i - 1) }))
     const altars: Place[] = []
-    for (const id of ['apollo', 'ploutonion']) if (stands(id)) { const [x, z] = at(id); altars.push({ x: x + 9, z: z + 9, yaw: rand() * 6.28 }) }
+    for (const l of city.landmarks) if (l.altar && stands(l.id)) { const [x, z] = terrain.toLocal(l.lat, l.lon); altars.push({ x: x + 9, z: z + 9, yaw: rand() * 6.28 }) }
     out.push(...instanced(milestone(), miles, terrain))
     out.push(...instanced(parkedCart(), parked, terrain))
     out.push(...instanced(altar(), altars, terrain))
 
-    // trees: cypresses along the necropolis road, olive groves outside the walls, plane trees by the agora
+    // trees: cypresses along the approach road (if present), olive groves outside the walls, plane trees by civic squares
     const cyp: Place[] = [], oli: Place[] = [], pla: Place[] = []
-    const road = PLAN.streets[1].line.map(([la, lo]) => terrain.toLocal(la, lo))
-    for (let i = 1; i < road.length; i++) {
-      const [ax, az] = road[i - 1], [bx, bz] = road[i], len = Math.hypot(bx - ax, bz - az)
-      const nx = -(bz - az) / len, nz = (bx - ax) / len
-      for (let d = 0; d < len; d += 18 + rand() * 10) for (const sd of [1, -1]) {
-        const x = ax + (bx - ax) * (d / len) + nx * sd * (7 + rand() * 3), z = az + (bz - az) * (d / len) + nz * sd * (7 + rand() * 3)
-        cyp.push({ x, z, yaw: rand() * 6.28, s: 0.8 + rand() * 0.45 })
+    const approachStreet = city.plan.streets[1]
+    if (approachStreet) {
+      const road = approachStreet.line.map(([la, lo]) => terrain.toLocal(la, lo))
+      for (let i = 1; i < road.length; i++) {
+        const [ax, az] = road[i - 1], [bx, bz] = road[i], len = Math.hypot(bx - ax, bz - az)
+        const nx = -(bz - az) / len, nz = (bx - ax) / len
+        for (let d = 0; d < len; d += 18 + rand() * 10) for (const sd of [1, -1]) {
+          const x = ax + (bx - ax) * (d / len) + nx * sd * (7 + rand() * 3), z = az + (bz - az) * (d / len) + nz * sd * (7 + rand() * 3)
+          cyp.push({ x, z, yaw: rand() * 6.28, s: 0.8 + rand() * 0.45 })
+        }
       }
     }
-    const region = GRID.region.map(([la, lo]) => terrain.toLocal(la, lo))
-    const trav = PLAN.zones.find((z) => z.kind === 'travertine')!.poly.map(([la, lo]) => terrain.toLocal(la, lo))
+    const region = grid.region.map(([la, lo]) => terrain.toLocal(la, lo))
+    const travZone = city.plan.zones.find((z) => z.kind === 'travertine')
+    const trav = travZone ? travZone.poly.map(([la, lo]) => terrain.toLocal(la, lo)) : null
     const [cx, cz] = F.P(F.L / 2, 0)
     for (let n = 0; n < 900 && oli.length < 420; n++) {
       const a = rand() * Math.PI * 2, r = 380 + rand() * 900
       const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r
-      if (inPoly(x, z, region) || inPoly(x, z, trav)) continue
+      if (inPoly(x, z, region) || (trav && inPoly(x, z, trav))) continue
       const h = terrain.heightAt(x, z), slope = Math.abs(terrain.heightAt(x + 4, z) - h) + Math.abs(terrain.heightAt(x, z + 4) - h)
       if (slope > 2.2) continue
       // groves: cluster around a few seeds
       for (let k = 0; k < 3 && oli.length < 420; k++) oli.push({ x: x + (rand() - 0.5) * 18, z: z + (rand() - 0.5) * 18, yaw: rand() * 6.28, s: 0.75 + rand() * 0.5 })
     }
-    if (stands('agora')) { const [ax, az] = at('agora'); for (let i = 0; i < 8; i++) pla.push({ x: ax + (rand() - 0.5) * 120, z: az + (rand() - 0.5) * 120, yaw: rand() * 6.28, s: 0.9 + rand() * 0.3 }) }
+    const agoraL = city.landmarks.find((l) => l.builder === 'agora')
+    if (agoraL && stands(agoraL.id)) { const [ax, az] = at(agoraL.id); for (let i = 0; i < 8; i++) pla.push({ x: ax + (rand() - 0.5) * 120, z: az + (rand() - 0.5) * 120, yaw: rand() * 6.28, s: 0.9 + rand() * 0.3 }) }
     // Native Mediterranean mastic & oleander scrub around thermal edges, sanctuary approaches, and outer slopes
     const shr: Place[] = []
     for (let n = 0; n < 320 && shr.length < 160; n++) {
       const a = rand() * Math.PI * 2, r = 120 + rand() * 680
       const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r
-      if (onStreet(x, z) || waterHere(x, z) || inPoly(x, z, trav)) continue
+      if (onStreet(x, z) || waterHere(x, z) || (trav && inPoly(x, z, trav))) continue
       shr.push({ x, z, yaw: rand() * 6.28, s: 0.75 + rand() * 0.65 })
     }
     out.push(...instanced(cypress(), cyp, terrain, foliage.cypress))

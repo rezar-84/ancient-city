@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useApp } from '../store'
+import { useCity } from '../cities/active'
+import { cityAsset } from '../cities/types'
 import { formatYear, useT } from '../i18n'
 import { LANDMARKS } from '../content/landmarks'
 import { ERAS, TIMELINE } from '../content/timeline'
@@ -17,6 +19,7 @@ const HERO = ['theatre', 'frontinus-gate', 'apollo', 'martyrium', 'agora', 'bath
 /** Printable posters (#/poster): overview, archaeological plan and timeline, at A3 or A2. */
 export default function Posters() {
   const t = useT()
+  const city = useCity()
   const lang = useApp((s) => s.lang)
   const [kind, setKind] = useState<Kind>('overview')
   const [size, setSize] = useState<Size>('a3')
@@ -64,7 +67,7 @@ export default function Posters() {
       <div className={'poster ' + size} style={{ fontSize: size === 'a3' ? '11pt' : '15.5pt' }}>
         {kind === 'overview' && (
           <div className="relative flex h-full flex-col bg-ink text-travertine">
-            <div className="relative h-[40em] shrink-0 bg-cover bg-center" style={{ backgroundImage: 'linear-gradient(180deg, rgba(20,14,9,.25), rgba(20,14,9,.2) 45%, rgba(20,14,9,1)), url(/renders/theatre-2.jpg)' }}>
+            <div className="relative h-[40em] shrink-0 bg-cover bg-center" style={{ backgroundImage: `linear-gradient(180deg, rgba(20,14,9,.25), rgba(20,14,9,.2) 45%, rgba(20,14,9,1)), url(${cityAsset(city, city.print?.heroBannerRender ?? '/renders/theatre-2.jpg')})` }}>
               <div className="px-[2.4em] pt-[2.4em]">
                 <p className="font-sans text-[1em] uppercase tracking-[0.35em] text-gold">{t('tagline')}</p>
                 <h1 className="mt-[0.2em] font-display text-[6.4em] leading-none tracking-[0.08em]">HIERAPOLIS</h1>
@@ -76,7 +79,7 @@ export default function Posters() {
                 const l = LANDMARKS.find((x) => x.id === id)!
                 return (
                   <figure key={id} className="overflow-hidden rounded-[0.5em] bg-black/40">
-                    <img src={`/renders/${id}.jpg`} alt="" className="h-[10em] w-full object-cover" />
+                    <img src={cityAsset(city, `/renders/${id}.jpg`)} alt="" className="h-[10em] w-full object-cover" />
                     <figcaption className="h-[3.2em] px-[0.7em] py-[0.4em] leading-tight"><b className="font-display text-gold">{LANDMARKS.indexOf(l) + 1}</b> {l.name[lang]}<br /><span className="text-[0.8em] opacity-70">{l.period[lang]}</span></figcaption>
                   </figure>
                 )
@@ -134,7 +137,7 @@ export default function Posters() {
               })}
             </ol>
             <div className="absolute inset-x-[2.2em] bottom-[6.6em] grid grid-cols-6 gap-[0.5em]">
-              {HERO.map((id) => <img key={id} src={`/renders/${id}.jpg`} alt="" className="h-[9em] w-full rounded object-cover" />)}
+              {HERO.map((id) => <img key={id} src={cityAsset(city, `/renders/${id}.jpg`)} alt="" className="h-[9em] w-full rounded object-cover" />)}
             </div>
             <div className="text-ink">{footer}</div>
           </div>

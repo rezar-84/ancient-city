@@ -5,7 +5,7 @@
  * Cross-origin requests (Google 3D Tiles, fonts) are never touched: Google's Map Tiles policies forbid
  * storing tile content outside the browser's normal HTTP cache. */
 const MANIFEST = self.__MEDIA_MANIFEST__ || {}
-const CACHE = 'hierapolis-media-v1'
+const CACHE = 'ancient-cities-media-v1'
 
 const keyFor = (path) => (MANIFEST[path] ? `${path}?v=${MANIFEST[path]}` : null)
 
