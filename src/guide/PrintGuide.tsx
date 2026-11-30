@@ -4,12 +4,8 @@ import { useApp } from '../store'
 import { useCity } from '../cities/active'
 import { cityAsset } from '../cities/types'
 import { formatYear, useT } from '../i18n'
-import { LANDMARKS } from '../content/landmarks'
-import { TIMELINE, ERAS } from '../content/timeline'
-import { CREDITS } from '../content/credits'
-import { GLOSSARY, NUMBERS } from './printContent'
+import { ERAS } from '../content/timeline'
 import { HISTORIC_MAPS } from '../content/images'
-import { GRID } from '../content/grid'
 import { LANG_LABEL, PLACE_SOUND, VOICES, langForYear } from '../content/soundscapes'
 import { PlanSVG } from './PlanSVG'
 import { PhaseMaps, useTerrain } from './WallMap'
@@ -47,6 +43,12 @@ function voiceFor(l: Landmark) {
 export default function PrintGuide() {
   const t = useT()
   const city = useCity()
+  const LANDMARKS = city.landmarks
+  const TIMELINE = city.timeline
+  const CREDITS = city.credits
+  const GLOSSARY = city.print?.glossary ?? []
+  const NUMBERS = city.print?.numbers ?? []
+  const GRID = city.grid
   const lang = useApp((s) => s.lang)
   usePrintPage('a4')
   const fit = useFit(210)
@@ -148,7 +150,7 @@ export default function PrintGuide() {
           'Hierapolis was laid out on a regular Hippodamian grid that the Romans kept: narrow side streets (stenopoi, about 3 m wide) cross the 13.5 m wide colonnaded plateia at right angles roughly every 35 m, and further streets run parallel to it. Excavators number the cross streets and letter the parallel ones — for example, Insula 104 lies between stenopoi 18 and 19 and plateiai D and E. Switch on “City details” in the 3D view to see every block rebuilt.',
           'Hierapolis, Romalıların da koruduğu düzenli bir Hippodamik ızgara üzerine kuruldu: dar yan sokaklar (stenopoi, yaklaşık 3 m) 13,5 m genişliğindeki sütunlu plateiayı yaklaşık her 35 m’de bir dik açıyla keser, başka caddeler de ona paralel uzanır. Kazıcılar kesişen sokakları numaralar, paralel olanları harflerle gösterir — örneğin İnsula 104, 18 ve 19 numaralı stenopoi ile D ve E plateiaları arasındadır. Her adanın canlandırmasını görmek için 3B görünümde “Kent ayrıntıları”nı açın.')}</p>
         <div className="mt-3 h-[178mm] overflow-hidden rounded border border-ink/30 bg-[#efe2c4]"><PlanSVG lang={lang} width={760} grid withLabels={false} fit /></div>
-        <p className="mt-2 text-[8pt] italic opacity-70">{GRID.note[lang]}</p>
+        {GRID && <p className="mt-2 text-[8pt] italic opacity-70">{GRID.note[lang] ?? GRID.note.en}</p>}
       </Page>
 
       {/* the city through time */}

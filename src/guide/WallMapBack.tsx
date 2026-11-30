@@ -4,12 +4,9 @@ import type { Lang } from '../store'
 import { useCity } from '../cities/active'
 import { cityAsset } from '../cities/types'
 import { formatYear, useT } from '../i18n'
-import { LANDMARKS } from '../content/landmarks'
-import { MODERN, TIMELINE } from '../content/timeline'
 import type { Landmark } from '../content/types'
 import { PALETTE, type Theme } from './MapLayers'
 import { eraOf, markerColor } from './mapData'
-import { GLOSSARY, NUMBERS } from './printContent'
 
 const tr = (lang: Lang, en: string, t: string) => (lang === 'en' ? en : t)
 const thumb = (l: Landmark) => l.renders?.[0] ?? l.paintings?.[0] ?? l.images.find((im) => im.kind !== 'archive')?.src ?? l.images[0]?.src
@@ -31,6 +28,11 @@ const Layout = {
 /** Second A2 sheet: the monuments in detail, full chronology, glossary, research history, method and resources. */
 export function WallMapBack({ orient, theme, lang, style }: { orient: 'portrait' | 'landscape'; theme: Theme; lang: Lang; style: CSSProperties }) {
   const city = useCity()
+  const LANDMARKS = city.landmarks
+  const TIMELINE = city.timeline
+  const MODERN = city.modernTimeline
+  const GLOSSARY = city.print?.glossary ?? []
+  const NUMBERS = city.print?.numbers ?? []
   const t = useT()
   const C = PALETTE[theme]
   const P = Layout[orient]

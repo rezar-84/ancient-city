@@ -70,3 +70,20 @@ test('parseHashRoute handles city-prefixed routes, legacy Hierapolis aliases, an
   assert.deepEqual(norm(parseHashRoute('#/atlantis/guide', known)), { cityId: 'hierapolis', route: 'guide', unknownCity: true })
   assert.equal(cityHash('aphrodisias', 'guide'), '#/aphrodisias/guide')
 })
+
+test('createMassing produces finite bounded geometry for unmodelled monuments', async () => {
+  const THREE = await import('three')
+  const { createMassing } = loadTs('src/scene/generators/massing.ts', (id) => {
+    if (id === 'three') return THREE
+    if (id === '../materials') {
+      const m = new THREE.MeshStandardMaterial()
+      return { getMaterials: () => ({ limestone: m, travertine: m, marble: m, plaster: m }) }
+    }
+    return require(id)
+  })
+  const g = createMassing({ width: 20, depth: 14, height: 8, material: 'marble' })
+  const box = new THREE.Box3().setFromObject(g)
+  assert.ok(Number.isFinite(box.min.y) && Number.isFinite(box.max.y))
+  assert.ok(box.max.x - box.min.x >= 20)
+  assert.ok(box.max.y > 8)
+})

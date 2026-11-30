@@ -1,0 +1,14 @@
+{
+  "id": "aphrodisias",
+  "name": { "en": "Aphrodisias", "tr": "Afrodisias" },
+  "center": [37.7091, 28.7240],
+  "bbox": { "s": 37.6980, "n": 37.7200, "w": 28.7120, "e": 28.7360 },
+  "geoidOffsetM": 35.5,
+  "terrain": {
+    "grid": 256,
+    "demZoom": 15,
+    "satZoom": 16,
+    "outDir": "public/cities/aphrodisias/terrain"
+  },
+  "languages": ["en", "tr"]
+}
