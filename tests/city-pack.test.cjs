@@ -87,3 +87,20 @@ test('createMassing produces finite bounded geometry for unmodelled monuments', 
   assert.ok(box.max.x - box.min.x >= 20)
   assert.ok(box.max.y > 8)
 })
+
+test('aphrodisiasPack enables opt-in walk mode with valid grid, characters, and in-bounds spawns', () => {
+  const { aphrodisiasPack } = loadTs('src/cities/aphrodisias/index.ts')
+  assert.equal(aphrodisiasPack.capabilities.walk, true)
+  assert.ok(aphrodisiasPack.grid, 'aphrodisiasPack should define a street grid')
+  assert.ok(Array.isArray(aphrodisiasPack.characters) && aphrodisiasPack.characters.length >= 2)
+  const { s, n, w, e } = aphrodisiasPack.bbox
+  for (const ch of aphrodisiasPack.characters) {
+    assert.ok(ch.spawn.lat >= s && ch.spawn.lat <= n, `${ch.id} spawn lat inside bbox`)
+    assert.ok(ch.spawn.lon >= w && ch.spawn.lon <= e, `${ch.id} spawn lon inside bbox`)
+    assert.ok(ch.role.en && ch.backstory.en && ch.goal.en, `${ch.id} has English fallback text`)
+  }
+  const tetrapylon = aphrodisiasPack.landmarks.find((l) => l.id === 'tetrapylon')
+  const sebasteion = aphrodisiasPack.landmarks.find((l) => l.id === 'sebasteion')
+  assert.equal(tetrapylon?.passable, true)
+  assert.equal(sebasteion?.passable, true)
+})

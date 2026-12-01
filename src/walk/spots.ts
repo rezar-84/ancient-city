@@ -1,10 +1,21 @@
 import type { Terrain } from '../scene/terrainData'
-import { GRID } from '../content/grid'
+import { getCity } from '../cities/active'
 
-/** Shared grid frame (u along the plateia from the Frontinus Gate, v across) + named gathering spots,
+/** Shared grid frame (u along the main avenue, v across) + named gathering spots,
  *  so the crowd and the street props agree on where things are. */
 export function gridFrame(t: Terrain) {
-  const [ax, az] = t.toLocal(...GRID.axisFrom), [bx, bz] = t.toLocal(...GRID.axisTo)
+  const grid = getCity().grid
+  if (!grid) {
+    return {
+      L: 0,
+      u: [0, 1] as [number, number],
+      v: [1, 0] as [number, number],
+      P: (): [number, number] => [0, 0],
+      yawU: 0,
+      yawV: Math.PI / 2,
+    }
+  }
+  const [ax, az] = t.toLocal(...grid.axisFrom), [bx, bz] = t.toLocal(...grid.axisTo)
   const L = Math.hypot(bx - ax, bz - az)
   const u: [number, number] = [(bx - ax) / L, (bz - az) / L]
   const v: [number, number] = [u[1], -u[0]]

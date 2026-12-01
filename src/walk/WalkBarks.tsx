@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react'
 import { useApp, walkInputBlocked } from '../store'
-import { BARKS } from '../content/barks'
-import { CHARACTERS } from '../content/characters'
 import { langForYear } from '../content/soundscapes'
 import { playBark } from '../audio/engine'
 import { getCity } from '../cities/active'
@@ -45,27 +43,32 @@ export function WalkBarks() {
         const d = Math.hypot(NPC_STATE.x[i] - walk.x, NPC_STATE.z[i] - walk.z)
         if (d < bd && (manual || i !== lastIdx)) { bd = d; best = i }
       }
+      const city = getCity()
+      const characters = city.characters ?? []
       if (best < 0) {
         // Manual greet with no citizen right beside you: speak your own character's period greeting
         if (manual) {
-          const ch = CHARACTERS.find((c) => c.id === s.character) ?? CHARACTERS[2]
+          const ch = characters.find((c) => c.id === s.character) ?? characters[0]
+          if (!ch) return
           last = now
           speakCharacterLine(ch.greeting.gloss[s.lang], s.lang, { gender: ch.gender, ...ch.voice })
           showLine({ speaker: ch.name, text: ch.greeting.text, gloss: ch.greeting.gloss[s.lang], accent: true }, 4200)
         }
         return
       }
+      const barks = city.barks ?? []
+      if (!barks.length) return
       const female = NPC_STATE.female[best] === 1
       // Townspeople speak the city's Greek; under Rome only soldiers on guard bark in Latin
       const era = langForYear(s.year)
       const lang3 = era === 'koi' && NPC_STATE.guard?.[best] === 1 ? 'la' : era
-      const pool = BARKS.filter((b) => b.lang === lang3 && (b.gender === 'any' || b.gender === (female ? 'f' : 'm')))
+      const pool = barks.filter((b) => b.lang === lang3 && (b.gender === 'any' || b.gender === (female ? 'f' : 'm')))
       if (!pool.length) return
       const b = pool[Math.floor(Math.random() * pool.length)]
       const dx = NPC_STATE.x[best] - walk.x, dz = NPC_STATE.z[best] - walk.z
       const rightX = Math.cos(walk.yaw), rightZ = -Math.sin(walk.yaw)
       const pan = (dx * rightX + dz * rightZ) / Math.max(0.5, Math.hypot(dx, dz))
-      playBark(cityAsset(getCity(), `/audio/barks/${b.id}${b.gender === 'any' && female ? '-f' : ''}.mp3`), pan, 0.9 - bd * 0.12)
+      playBark(cityAsset(city, `/audio/barks/${b.id}${b.gender === 'any' && female ? '-f' : ''}.mp3`), pan, 0.9 - bd * 0.12)
       last = now; lastIdx = best
       showLine({ text: b.text, gloss: b.gloss[s.lang] }, 3400)
     }
@@ -74,7 +77,9 @@ export function WalkBarks() {
       const s = useApp.getState()
       if (walkInputBlocked(s)) return
       const landmarkId = (ev as CustomEvent<string>).detail
-      const ch = CHARACTERS.find((c) => c.id === s.character) ?? CHARACTERS[2]
+      const characters = getCity().characters ?? []
+      const ch = characters.find((c) => c.id === s.character) ?? characters[0]
+      if (!ch) return
       const thought = ch.reflections[landmarkId]
       if (!thought) return
       const spoken = thought[s.lang]

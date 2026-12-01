@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { Terrain } from '../scene/terrainData'
 import { solidMonumentAt } from '../scene/footprints'
+import { useCity } from '../cities/active'
 import { gridFrame, stallSpots } from './spots'
 
 let sheepAssetPromise: Promise<THREE.Group> | null = null
@@ -17,6 +18,7 @@ function loadSheepAsset() {
 
 /** Small, shared-geometry market animals, fetched once on entering walk mode and reused across walk sessions. */
 export function MarketSheep({ terrain, year }: { terrain: Terrain; year: number }) {
+  const city = useCity()
   const [source, setSource] = useState<THREE.Group | null>(null)
   useEffect(() => {
     let cancelled = false
@@ -26,7 +28,9 @@ export function MarketSheep({ terrain, year }: { terrain: Terrain; year: number 
     return () => { cancelled = true }
   }, [])
   const spots = useMemo(() => {
+    if (!city.grid) return []
     const frame = gridFrame(terrain)
+    if (frame.L < 120) return []
     const market = stallSpots(frame.L).filter((_, i) => i % 3 === 0).slice(0, 8)
       .map((stall, i) => {
         const [x, z] = frame.P(stall.u + (i % 2 ? 3 : -3), stall.side * 15)
@@ -41,9 +45,9 @@ export function MarketSheep({ terrain, year }: { terrain: Terrain; year: number 
       return { x, z, y: terrain.heightAt(x, z), angle: a, phase: k * 1.3 + 0.5, radius: 1.35 }
     })
     return [...market, ...pasture].filter(p => !solidMonumentAt(p.x, p.z, year, 1.4))
-  }, [terrain, year])
+  }, [terrain, year, city.grid])
   const parts = useMemo(() => {
-    if (!source) return []
+    if (!source || !spots.length) return []
     const out: THREE.InstancedMesh[] = []
     source.traverse(o => {
       if (!(o instanceof THREE.Mesh)) return

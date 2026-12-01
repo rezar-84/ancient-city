@@ -1,20 +1,15 @@
 import { useEffect } from 'react'
 import * as THREE from 'three'
 import { useApp } from '../store'
-import { LANDMARKS } from '../content/landmarks'
+import { getCity, useCity } from '../cities/active'
 import { lname } from '../content/types'
-import { PLAN_VIEW } from '../content/plan'
 import { getTerrain } from '../scene/terrainData'
 import { PlanSVG } from '../guide/PlanSVG'
 import { teleport, walk } from './WalkControls'
 
-const { s, n, w, e } = PLAN_VIEW
-const kx = Math.cos(((s + n) / 2) * Math.PI / 180)
-const ASPECT = (n - s) / ((e - w) * kx)
-
 /** standing point in front of a monument, facing it (from its preferred camera bearing) */
 export function standPoint(id: string) {
-  const t = getTerrain(), l = LANDMARKS.find((x) => x.id === id)
+  const t = getTerrain(), l = getCity().landmarks.find((x) => x.id === id)
   if (!t || !l) return null
   const [tx, tz] = t.toLocal(l.lat, l.lon)
   const v = l.view ?? { bearing: 200, elev: 30, dist: 120 }
@@ -58,6 +53,7 @@ export function FastTravel() {
   const lang = useApp((st) => st.lang)
   const year = useApp((st) => st.year)
   const open = useApp(st => st.walkOverlay === 'map')
+  const city = useCity()
   const active = mode === 'walk'
 
   useEffect(() => {
@@ -70,7 +66,7 @@ export function FastTravel() {
       }
       const num = Number(ev.key)
       if (num >= 1 && num <= 9 && !ev.repeat) {
-        const l = LANDMARKS[num - 1]
+        const l = getCity().landmarks[num - 1]
         if (l) { setOpen(false); travelTo(l.id) }
       }
     }
@@ -81,15 +77,19 @@ export function FastTravel() {
   }, [active])
 
   if (!active || !open) return null
+  const { s, n, w, e } = city.planView
+  const kx = Math.cos(((s + n) / 2) * Math.PI / 180)
+  const aspect = (n - s) / ((e - w) * kx)
+  const landmarks = city.landmarks
   const t = getTerrain()
   const me = t ? t.toLatLon(walk.x, walk.z) : null
   const heading = ((-walk.yaw * 180) / Math.PI % 360 + 360) % 360
   return (
     <div data-walkui data-fastmap className="absolute inset-0 z-40 flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm" onClick={() => setOpen(false)}>
       <div className="glass relative flex max-h-full w-full max-w-5xl flex-col gap-3 rounded-3xl p-3 sm:flex-row sm:p-4" onClick={(ev) => ev.stopPropagation()}>
-        <div className="relative mx-auto overflow-hidden rounded-2xl" style={{ height: 'min(78vh, 900px)', aspectRatio: `${1 / ASPECT}` }}>
+        <div className="relative mx-auto overflow-hidden rounded-2xl" style={{ height: 'min(78vh, 900px)', aspectRatio: `${1 / aspect}` }}>
           <PlanSVG lang={lang} width={700} withLabels grid fit />
-          {LANDMARKS.map((l, i) => {
+          {landmarks.map((l, i) => {
             const exists = year >= l.built && (l.until === undefined || year <= l.until)
             return (
               <button key={l.id} onClick={() => { setOpen(false); travelTo(l.id) }}
@@ -116,7 +116,7 @@ export function FastTravel() {
           </div>
           <p className="text-xs text-travertine/60">{lang === 'en' ? 'Click a place on the map or in the list. Keys 1–9 travel directly.' : 'Haritada veya listede bir yere tıklayın. 1–9 tuşları doğrudan götürür.'}</p>
           <ol className="scroll-thin mt-2 max-h-[40vh] space-y-0.5 overflow-y-auto text-sm sm:max-h-none sm:flex-1">
-            {LANDMARKS.map((l, i) => {
+            {landmarks.map((l, i) => {
               const exists = year >= l.built && (l.until === undefined || year <= l.until)
               return (
                 <li key={l.id}>
