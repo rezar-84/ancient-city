@@ -30,6 +30,9 @@ last-reviewed: 2026-11-30
 
 <!-- New entries go here, above the older ones. -->
 
+- 2026-12-01 · HIER-002 · Aphrodisias opt-in game-like walkthrough (walk mode, characters, crowd & voices) · effort: Lean · changed: src/cities/aphrodisias/index.ts, src/cities/registry.ts, src/walk/CharacterSelect.tsx (+9) · verified: 20261201T001729Z: pass lint,typecheck,unit,contract,build · commits: e37ffab
+
+
 - 2026-12-01 · HIER-003 · Integrate uncommitted walk courtyard escape solver (escape.ts) and docs/tech/ overview · effort: Lean · changed: docs/tech/tech-overview.html, docs/tech/tech-overview.pdf, src/walk/WalkControls.tsx (+2) · verified: 20261130T210341Z: pass lint,typecheck,unit,contract,build · commits: 6bbe05a a6653c2
 
 
