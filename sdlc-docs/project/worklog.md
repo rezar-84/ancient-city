@@ -30,6 +30,9 @@ last-reviewed: 2026-11-30
 
 <!-- New entries go here, above the older ones. -->
 
+- 2026-12-01 · HIER-007 · Add GitHub Actions CI running lint, typecheck, unit tests, build, and sdlc.py doctor · effort: Lean · changed: .github/workflows/ci.yml · verified: 20261201T102022Z: pass lint,typecheck,unit,contract,build · commits: c5d7e72
+
+
 - 2026-12-01 · HIER-004 · On-site geolocation mode ("you are here" on plan) & visitor offline pack · effort: Lean · changed: nginx.conf, public/sw.js, src/i18n.ts (+5) · verified: 20261201T060703Z: pass lint,typecheck,unit,contract,build · commits: a069d68
 
 
