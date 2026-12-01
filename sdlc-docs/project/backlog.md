@@ -16,6 +16,7 @@ is prioritised.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
+| HIER-008 | Ephesus (City Pack #3): real DEM + satellite terrain, 8 UNESCO/ÖAI monuments, Map/3D/Tour/Print | 2 | product-manager | HIER-001 | In progress |
 
 ## Next
 

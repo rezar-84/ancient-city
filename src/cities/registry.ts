@@ -33,6 +33,18 @@ export const CITY_LIST: CitySummary[] = [
     capabilities: { walk: true, ar: false, print: true },
     load: () => import('./aphrodisias').then((m) => m.aphrodisiasPack),
   },
+  {
+    id: 'ephesus',
+    name: { en: 'Ephesus', tr: 'Efes' },
+    subtitle: {
+      en: 'The Great Harbour Metropolis of Roman Asia',
+      tr: 'Roma Asya Eyaleti’nin Büyük Liman Metropolü',
+    },
+    region: { en: 'Ionia · İzmir', tr: 'İyonya · İzmir' },
+    languages: ['en', 'tr'],
+    capabilities: { walk: false, ar: false, print: true },
+    load: () => import('./ephesus').then((m) => m.ephesusPack),
+  },
 ]
 
 export function knownCityIds(): string[] {

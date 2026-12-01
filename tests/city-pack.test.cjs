@@ -130,3 +130,18 @@ test('isInsideBbox and distanceKm handle inside, boundary, outside, and invalid 
   assert.ok(km > 40 && km < 46, `expected ~43 km, got ${km}`)
   assert.ok(Number.isNaN(distanceKm(Number.NaN, 29.1, 37.7, 28.7)))
 })
+
+test('ephesusPack defines core modes, EN/TR fallbacks, and in-bounds monuments', () => {
+  const { ephesusPack } = loadTs('src/cities/ephesus/index.ts')
+  assert.equal(ephesusPack.id, 'ephesus')
+  assert.equal(ephesusPack.capabilities.walk, false)
+  assert.equal(ephesusPack.capabilities.print, true)
+  assert.ok(ephesusPack.languages.includes('en'))
+  assert.ok(ephesusPack.landmarks.length >= 8)
+  const { s, n, w, e } = ephesusPack.bbox
+  for (const l of ephesusPack.landmarks) {
+    assert.ok(l.lat >= s && l.lat <= n, `${l.id} lat inside bbox`)
+    assert.ok(l.lon >= w && l.lon <= e, `${l.id} lon inside bbox`)
+    assert.ok(l.name.en && l.summary.en, `${l.id} has English fallback`)
+  }
+})

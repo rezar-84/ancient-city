@@ -1,0 +1,18 @@
+{
+  "bbox": {
+    "s": 37.931,
+    "n": 37.951,
+    "w": 27.328,
+    "e": 27.356
+  },
+  "lat0": 37.941,
+  "lon0": 27.342,
+  "grid": 256,
+  "widthM": 2458.1727671620706,
+  "depthM": 2211.4800000003456,
+  "minH": -0.006190861109644175,
+  "maxH": 350.1872253417969,
+  "mPerDegLon": 87791.88454149548,
+  "mPerDegLat": 110574,
+  "credits": "Elevation: AWS Terrain Tiles (Mapzen/SRTM); Imagery: Esri World Imagery"
+}
