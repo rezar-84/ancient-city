@@ -30,6 +30,9 @@ last-reviewed: 2026-11-30
 
 <!-- New entries go here, above the older ones. -->
 
+- 2026-12-01 · HIER-004 · On-site geolocation mode ("you are here" on plan) & visitor offline pack · effort: Lean · changed: nginx.conf, public/sw.js, src/i18n.ts (+5) · verified: 20261201T060703Z: pass lint,typecheck,unit,contract,build · commits: a069d68
+
+
 - 2026-12-01 · HIER-002 · Aphrodisias opt-in game-like walkthrough (walk mode, characters, crowd & voices) · effort: Lean · changed: src/cities/aphrodisias/index.ts, src/cities/registry.ts, src/walk/CharacterSelect.tsx (+9) · verified: 20261201T001729Z: pass lint,typecheck,unit,contract,build · commits: e37ffab
 
 

@@ -49,7 +49,6 @@ Valid, not now. Include the condition that would make it now.
 
 | ID | Task | Tier | Owner role | Depends on | Status | Becomes relevant when |
 | --- | --- | --- | --- | --- | --- | --- |
-| HIER-004 | On-site geolocation mode ("you are here" on plan) & visitor offline pack | 2 | product-manager | HIER-001 | Deferred | After multi-city platform ships (`docs/proposal.md` §7) |
 | HIER-005 | Additional tourism languages (DE, RU, AR, ZH) beyond EN/TR | 2 | localisation | HIER-001 | Deferred | After `Lang` widening in `HIER-001` Phase 2 (`docs/proposal.md` §7) |
 | HIER-006 | On-device performance profiling on physical Apple Silicon & iOS/Android hardware | 3 | performance-engineer | none | Deferred | Before claiming 30/60 FPS hardware targets (`docs/benchmarks/walk-mode.md`) |
 
@@ -59,6 +58,7 @@ Newest first. Pre-Nuhut shipped milestones are summarised in `charter.md` and `a
 
 | ID | Task | Tier | Owner role | Depends on | Status | Completed |
 | --- | --- | --- | --- | --- | --- | --- |
+| HIER-004 | On-site geolocation mode ("you are here" on plan) & visitor offline pack | 2 | product-manager | HIER-001 | Done | 2026-12-01 |
 | HIER-002 | Aphrodisias opt-in game-like walkthrough (walk mode, characters, crowd & voices) | 2 | product-manager | HIER-001 | Done | 2026-12-01 |
 | HIER-003 | Integrate uncommitted walk courtyard escape solver (`escape.ts`) and `docs/tech/` overview | 2 | architect | none | Done | 2026-12-01 |
 
