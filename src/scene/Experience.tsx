@@ -10,6 +10,7 @@ import { City } from './City'
 import { CityGrid } from './CityGrid'
 import { CityDetails } from './CityDetails'
 import { Pins } from './Pins'
+import { UserPin } from './UserPin'
 import { computeSky, SKY } from './sky'
 import { isLight } from './quality'
 import Torches from './Torches'
@@ -56,6 +57,7 @@ function World() {
       <Torches terrain={data} />
       <Water terrain={data} />
       {!walking && <Pins terrain={data} />}
+      <UserPin terrain={data} />
       <PloutonionMist terrain={data} />
       <PlanInk terrain={data} />
       {tilesWanted && <Suspense fallback={null}><TodayTiles terrain={data} active={era === 'today'} /></Suspense>}
