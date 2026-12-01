@@ -30,7 +30,7 @@ export const CITY_LIST: CitySummary[] = [
     },
     region: { en: 'Caria · Aydın', tr: 'Karya · Aydın' },
     languages: ['en', 'tr'],
-    capabilities: { walk: false, ar: false, print: true },
+    capabilities: { walk: true, ar: false, print: true },
     load: () => import('./aphrodisias').then((m) => m.aphrodisiasPack),
   },
 ]

@@ -2,10 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { Terrain } from '../scene/terrainData'
-import { GRID } from '../content/grid'
-import { LANDMARKS } from '../content/landmarks'
+import { getCity, useCity } from '../cities/active'
 import { MONUMENT_FOOTPRINTS, solidMonumentAt } from '../scene/footprints'
-import { CHARACTERS } from '../content/characters'
 import { useApp, walkInputBlocked } from '../store'
 import {
   createCartGeometry, createCrowdAttributes, createDetailedHorseHarness, createHeldPropGeometry,
@@ -30,8 +28,9 @@ const variantFor = (year: number): Variant => (year < -133 ? 'greek' : year < 33
 /** Everything the spawn memo reads from the year: the era variant plus which landmarks/footprints stand.
  * Scrubbing the year inside one such epoch keeps the same crowd instead of rebuilding every rig. */
 function spawnEpoch(year: number) {
-  let key = variantFor(year)
-  for (const l of LANDMARKS) if (year >= l.built && (l.until === undefined || year <= l.until)) key += `|${l.id}`
+  const city = getCity()
+  let key = `${city.id}:${variantFor(year)}`
+  for (const l of city.landmarks) if (year >= l.built && (l.until === undefined || year <= l.until)) key += `|${l.id}`
   key += '#'
   for (const f of MONUMENT_FOOTPRINTS) if (year >= f.built && (f.until === undefined || year <= f.until)) key += `|${f.id}`
   return key
@@ -127,6 +126,7 @@ const PROP_INDEX: Record<PropKind, number> = { amphora: 0, basket: 1, staff: 2, 
 
 export function Crowd({ terrain }: { terrain: Terrain }) {
   const mode = useApp((s) => s.mode)
+  const city = useCity()
   const [horse, setHorse] = useState<{ root: THREE.Group; mixer: THREE.AnimationMixer; syncHarness: () => void } | null>(null)
   useEffect(() => {
     if (mode !== 'walk') return
@@ -238,16 +238,26 @@ export function Crowd({ terrain }: { terrain: Terrain }) {
   }
 
   const sim = useMemo(() => {
+    const grid = city.grid
+    if (!grid) {
+      NPC_STATE.x = new Float32Array(0); NPC_STATE.z = new Float32Array(0); NPC_STATE.count = 0
+      NPC_STATE.female = new Uint8Array(0); NPC_STATE.guard = new Uint8Array(0)
+      PATROL_STATE.active = false
+      return null
+    }
+    const landmarks = city.landmarks
+    const characters = city.characters ?? []
     const F = gridFrame(terrain)
+    if (F.L < 40) return null
     const [originX, originZ] = F.P(0, 0)
     const ux = F.u[0], uz = F.u[1], vx = F.v[0], vz = F.v[1]
     const rand = rng(85 + variant.length)
     const npcs: Npc[] = []
     const femaleFlags: number[] = []
-    const yr = mode === 'walk' || mode === 'plan' ? year : 200
+    const yr = mode === 'walk' || mode === 'plan' ? year : city.defaultYear
     const spawnYr = mode === 'walk' || mode === 'plan' ? year : null
-    const stands = (id: string) => { const l = LANDMARKS.find((x) => x.id === id); return !!l && yr >= l.built && (l.until === undefined || yr <= l.until) }
-    const at = (id: string) => { const l = LANDMARKS.find((x) => x.id === id)!; return terrain.toLocal(l.lat, l.lon) }
+    const stands = (id: string) => { const l = landmarks.find((x) => x.id === id); return !!l && yr >= l.built && (l.until === undefined || yr <= l.until) }
+    const at = (id: string) => { const l = landmarks.find((x) => x.id === id)!; return terrain.toLocal(l.lat, l.lon) }
     const pickAge = (role: CitizenRole): AgeGroup => {
       const r = rand()
       if (role === 'soldier') return r < 0.25 ? 'young' : 'adult'
@@ -315,22 +325,23 @@ export function Crowd({ terrain }: { terrain: Terrain }) {
       }
     }
 
+    const crossSpan = Math.max(1, Math.floor(F.L / grid.pitchU) - 6)
     for (let i = 0; i < nCross; i++) {
-      const k = 3 + Math.floor(rand() * (F.L / GRID.pitchU - 6)), side = rand() < 0.5 ? 1 : -1
+      const k = 3 + Math.floor(rand() * crossSpan), side = rand() < 0.5 ? 1 : -1
       const isPorter = rand() < 0.22
       const prop: PropKind | undefined = isPorter ? (rand() < 0.5 ? 'basket' : 'amphora') : undefined
       pushNpc({
         kind: 'cross', role: isPorter ? 'porter' : 'resident', prop,
-        u: k * GRID.pitchU + (rand() - 0.5) * 1.2, v: side * (14 + rand() * 180),
+        u: Math.min(F.L - 12, k * grid.pitchU + (rand() - 0.5) * 1.2), v: side * (14 + rand() * 140),
         dir: rand() < 0.5 ? 1 : -1, speed: 0.9 + rand() * 0.4,
-        min: side > 0 ? 14 : -200, max: side > 0 ? 200 : -14, side: 0, phase: rand() * 6.28,
+        min: side > 0 ? 14 : -160, max: side > 0 ? 160 : -14, side: 0, phase: rand() * 6.28,
         pose: prop === 'amphora' ? POSE.carry : POSE.walk, look: 0,
       })
     }
 
-    // Stationed gate & sanctuary soldiers on watch
+    // Stationed gate & sanctuary soldiers on watch (city-generic by landmark category)
     const addGateGuards = (gateId: string, offsets: Array<[number, number]>) => {
-      const l = LANDMARKS.find(x => x.id === gateId)
+      const l = landmarks.find(x => x.id === gateId)
       if (!l || !stands(gateId)) return
       const [gx, gz] = terrain.toLocal(l.lat, l.lon)
       const gyaw = THREE.MathUtils.degToRad(l.rotation ?? 0)
@@ -341,15 +352,18 @@ export function Crowd({ terrain }: { terrain: Terrain }) {
         pushNpc({ kind: 'guard', role: 'soldier', prop: 'staff', u: 0, v: 0, dir: 1, speed: 0, min: 0, max: 0, x, z, face, side: 0, phase: rand() * 6.28, pose: POSE.idle, look: 0 }, 0)
       }
     }
-    if (variant === 'roman') {
-      addGateGuards('frontinus-gate', [[-2.35, -2.4], [2.35, -2.4], [-6.45, 2.4], [6.45, 2.4]])
-    } else if (variant === 'byzantine') {
-      addGateGuards('byzantine-gate-n', [[-2.6, -2.4], [2.6, -2.4]])
-      addGateGuards('south-gate', [[-2.6, 2.4], [2.6, 2.4]])
+    const standingGates = landmarks.filter((l) => l.category === 'gate' && stands(l.id))
+    if (standingGates.length > 0) {
+      for (const gate of standingGates.slice(0, 2)) {
+        addGateGuards(gate.id, [[-2.5, -2.4], [2.5, -2.4]])
+      }
     } else {
-      const [px, pz] = at('ploutonion')
-      for (const s of [-1, 1]) {
-        pushNpc({ kind: 'guard', role: 'soldier', prop: 'staff', u: 0, v: 0, dir: 1, speed: 0, min: 0, max: 0, x: px + s * 6.5, z: pz + 11, face: 0, side: 0, phase: rand() * 6.28, pose: POSE.idle, look: 0 }, 0)
+      const sacredGuard = landmarks.find((l) => l.category === 'sacred' && stands(l.id))
+      if (sacredGuard) {
+        const [px, pz] = terrain.toLocal(sacredGuard.lat, sacredGuard.lon)
+        for (const s of [-1, 1]) {
+          pushNpc({ kind: 'guard', role: 'soldier', prop: 'staff', u: 0, v: 0, dir: 1, speed: 0, min: 0, max: 0, x: px + s * 6.5, z: pz + 11, face: 0, side: 0, phase: rand() * 6.28, pose: POSE.idle, look: 0 }, 0)
+        }
       }
     }
 
@@ -384,9 +398,10 @@ export function Crowd({ terrain }: { terrain: Terrain }) {
         }
       }
     }
-    if (stands('agora')) { const [x, z] = at('agora'); groupAt(x, z, variant === 'roman' ? 4 : 3, 0.45) }
-    if (stands('tritons')) { const [x, z] = at('tritons'); groupAt(x, z, 2, 0.15) }
-    if (stands('theatre')) { const [x, z] = at('theatre'); groupAt(x - 40, z, 2, 0.15) }
+    for (const civ of landmarks.filter((l) => (l.category === 'civic' || l.category === 'leisure') && stands(l.id)).slice(0, 3)) {
+      const [x, z] = at(civ.id)
+      groupAt(x, z, civ.category === 'civic' ? (variant === 'roman' ? 4 : 3) : 2, civ.category === 'civic' ? 0.45 : 0.15)
+    }
 
     // Merchants behind the portico stalls + bargaining customers facing them across the counter
     const stalls = stallSpots(F.L)
@@ -411,7 +426,7 @@ export function Crowd({ terrain }: { terrain: Terrain }) {
     })
 
     // Priests / monks praying at the sanctuaries that stand in this year
-    const pray = (id: string, n: number, r = 7) => {
+    const pray = (id: string, n: number, r = 14) => {
       if (!stands(id)) return
       const [cx, cz] = at(id)
       for (let i = 0; i < n; i++) {
@@ -419,27 +434,18 @@ export function Crowd({ terrain }: { terrain: Terrain }) {
         pushNpc({ kind: 'priest', role: 'priest', u: 0, v: 0, dir: 1, speed: 0, min: 0, max: 0, x, z, face: Math.atan2(cx - x, cz - z), side: 0, phase: rand() * 6.28, pose: POSE.pray, look: 0 })
       }
     }
-    pray('apollo', 3, 14); pray('ploutonion', 3, 9); pray('martyrium', 4, 22); pray('cathedral', 3, 16); pray('philip-church', 3, 14)
+    const standingSacred = landmarks.filter((l) => l.category === 'sacred' && stands(l.id))
+    for (const s of standingSacred.slice(0, 5)) pray(s.id, 3, 14)
 
-    // Era-specific pilgrim processions
-    if (variant === 'byzantine' && stands('martyrium')) {
-      const [ax, az] = at('philip-church'), [bx, bz] = at('martyrium')
-      for (let i = 0; i < 12; i++) {
-        pushNpc({
-          kind: 'pilgrim', role: 'pilgrim', prop: 'staff',
-          u: rand(), v: (rand() - 0.5) * 3, dir: rand() < 0.5 ? 1 : -1,
-          speed: 0.72 + rand() * 0.28, min: 0, max: 1, x: ax, z: az, bx, bz,
-          face: Math.atan2(bx - ax, bz - az), side: Math.hypot(bx - ax, bz - az),
-          phase: rand() * 6.28, pose: POSE.walk, look: 0,
-        })
-      }
-    } else if (stands('ploutonion')) {
-      const [ax, az] = at('antique-pool'), [bx, bz] = at('ploutonion')
-      for (let i = 0; i < 8; i++) {
+    // Era-specific pilgrim processions between standing sanctuaries
+    if (standingSacred.length >= 2) {
+      const [ax, az] = at(standingSacred[0].id), [bx, bz] = at(standingSacred[1].id)
+      const count = variant === 'byzantine' ? 12 : 8
+      for (let i = 0; i < count; i++) {
         pushNpc({
           kind: 'pilgrim', role: 'pilgrim', prop: 'staff',
           u: rand(), v: (rand() - 0.5) * 2.5, dir: rand() < 0.5 ? 1 : -1,
-          speed: 0.75 + rand() * 0.25, min: 0, max: 1, x: ax, z: az, bx, bz,
+          speed: 0.72 + rand() * 0.28, min: 0, max: 1, x: ax, z: az, bx, bz,
           face: Math.atan2(bx - ax, bz - az), side: Math.hypot(bx - ax, bz - az),
           phase: rand() * 6.28, pose: POSE.walk, look: 0,
         })
@@ -514,24 +520,27 @@ export function Crowd({ terrain }: { terrain: Terrain }) {
       npcStyle[i * 4] = hc.r; npcStyle[i * 4 + 1] = hc.g; npcStyle[i * 4 + 2] = hc.b; npcStyle[i * 4 + 3] = hairCode + (bearded ? 5 : 0)
     })
 
-    const ch = CHARACTERS.find((x) => x.id === character) ?? CHARACTERS[2]
+    const ch = characters.find((x) => x.id === character) ?? characters[0]
+    const chBody = ch?.colors.body ?? '#c8b89a'
+    const chAccent = ch?.colors.accent ?? '#9a5b3c'
+    const chGender: 'f' | 'm' = ch?.gender ?? 'm'
     const avatarRole: CitizenRole =
-      ch.id === 'theano' || ch.id === 'philippos' ? 'priest'
-      : ch.id === 'eudokia' ? 'pilgrim'
-      : ch.id === 'nikias' || ch.id === 'aurelia' ? 'merchant' : 'resident'
+      ch?.id === 'theano' || ch?.id === 'philippos' ? 'priest'
+      : ch?.id === 'eudokia' ? 'pilgrim'
+      : ch?.id === 'nikias' || ch?.id === 'aurelia' ? 'merchant' : 'resident'
     const av = npcs.length
-    c.set(ch.colors.body); npcTint0[av * 3] = c.r; npcTint0[av * 3 + 1] = c.g; npcTint0[av * 3 + 2] = c.b
+    c.set(chBody); npcTint0[av * 3] = c.r; npcTint0[av * 3 + 1] = c.g; npcTint0[av * 3 + 2] = c.b
     c.set(SKIN_TONES[2]); npcTint1[av * 3] = c.r; npcTint1[av * 3 + 1] = c.g; npcTint1[av * 3 + 2] = c.b
-    c.set(ch.colors.accent); npcTint2[av * 3] = c.r; npcTint2[av * 3 + 1] = c.g; npcTint2[av * 3 + 2] = c.b
-    npcStyle[av * 4] = 0.16; npcStyle[av * 4 + 1] = 0.11; npcStyle[av * 4 + 2] = 0.08; npcStyle[av * 4 + 3] = ch.gender === 'f' ? HAIR.bun : HAIR.short
+    c.set(chAccent); npcTint2[av * 3] = c.r; npcTint2[av * 3 + 1] = c.g; npcTint2[av * 3 + 2] = c.b
+    npcStyle[av * 4] = 0.16; npcStyle[av * 4 + 1] = 0.11; npcStyle[av * 4 + 2] = 0.08; npcStyle[av * 4 + 3] = chGender === 'f' ? HAIR.bun : HAIR.short
 
-    const avatar = citizenAssets ? createRiggedCitizen(variant, { cloth: new THREE.Color(ch.colors.body), skin: new THREE.Color(SKIN_TONES[2]), accent: new THREE.Color(ch.colors.accent) }, ch.gender) : null
+    const avatar = citizenAssets ? createRiggedCitizen(variant, { cloth: new THREE.Color(chBody), skin: new THREE.Color(SKIN_TONES[2]), accent: new THREE.Color(chAccent) }, chGender) : null
     if (avatar) {
       avatar.root.visible = false
       avatar.configure({
         role: avatarRole,
-        cut: ['nikias', 'aurelia'].includes(ch.id) ? 'work' : 'full',
-        fabric: ch.id === 'aurelia' || ch.id === 'theano' ? 'linen' : 'wool',
+        cut: ch && ['nikias', 'aurelia'].includes(ch.id) ? 'work' : 'full',
+        fabric: ch && (ch.id === 'aurelia' || ch.id === 'theano') ? 'linen' : 'wool',
         age: 'adult',
       })
     }
@@ -631,10 +640,11 @@ export function Crowd({ terrain }: { terrain: Terrain }) {
     }
     // year only matters through crowdEpoch (variant + standing landmarks/footprints)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [terrain, variant, character, citizenAssets, crowdEpoch])
+  }, [terrain, variant, character, citizenAssets, crowdEpoch, city.id, city.grid])
 
   useEffect(() => () => {
     PATROL_STATE.active = false
+    if (!sim) return
     sim.nearPeople.geometry.dispose(); sim.nearPeople.dispose()
     sim.farPeople.geometry.dispose(); sim.farPeople.dispose()
     sim.horses.geometry.dispose(); sim.horses.dispose()
@@ -674,6 +684,7 @@ export function Crowd({ terrain }: { terrain: Terrain }) {
 
   /** Writes one LOD instance; tint/style only when the slot changes owner (they are static per NPC). */
   const writePersonSlot = useMemo(() => {
+    if (!sim) return () => {}
     const { npcTint0, npcTint1, npcTint2, npcStyle, nearPeople, nearSrc, farSrc } = sim
     return (
       mesh: THREE.InstancedMesh, attr: ReturnType<typeof createCrowdAttributes>,
@@ -697,7 +708,7 @@ export function Crowd({ terrain }: { terrain: Terrain }) {
   }, [sim, m4])
 
   useFrame(({ camera }, rawDt) => {
-    if (!visible) { PATROL_STATE.active = false; return }
+    if (!sim || !visible) { PATROL_STATE.active = false; return }
     if (mode === 'walk' && walkInputBlocked(useApp.getState())) return
     const dt = Math.min(rawDt, 0.1); clock.current += dt
     probeBudget.current = 64
@@ -1036,6 +1047,7 @@ export function Crowd({ terrain }: { terrain: Terrain }) {
     }
   })
 
+  if (!sim) return null
   return (
     <group visible={visible}>
       <primitive object={sim.nearPeople} />

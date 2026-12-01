@@ -1,5 +1,6 @@
 import type { CityPack } from '../types'
 import type { Landmark } from '../../content/types'
+import type { Character } from '../../content/characters'
 
 const UNESCO = { title: 'UNESCO World Heritage List — Aphrodisias (1519)', url: 'https://whc.unesco.org/en/list/1519/' }
 const OXFORD = { title: 'Aphrodisias Excavations (New York University / Oxford)', url: 'https://aphrodisias.classics.ox.ac.uk/' }
@@ -51,6 +52,7 @@ const landmarks: Landmark[] = [
     builder: 'massing',
     builderOpts: { width: 14, depth: 14, height: 11, material: 'marble' },
     rotation: 0,
+    passable: true,
     view: { bearing: 225, elev: 24, dist: 110 },
   },
   {
@@ -75,6 +77,7 @@ const landmarks: Landmark[] = [
     builder: 'colonnadedStreet',
     builderOpts: { length: 90 },
     rotation: 90,
+    passable: true,
     view: { bearing: 250, elev: 25, dist: 190 },
   },
   {
@@ -175,6 +178,132 @@ const landmarks: Landmark[] = [
   },
 ]
 
+/**
+ * Playable personas for Aphrodisias opt-in Walk mode (HIER-002). Names and roles are invented
+ * personas grounded in attested Aphrodisian epigraphic types (sculptors of the marble school,
+ * civic benefactresses, and late antique philosophers).
+ */
+const characters: Character[] = [
+  {
+    id: 'zenas',
+    name: 'Zenas',
+    gender: 'm',
+    era: 'roman',
+    year: 200,
+    role: { en: 'Master Marble Sculptor', tr: 'Baş Mermer Heykeltıraşı' },
+    bio: {
+      en: 'Carves portraits and architectural reliefs from the nearby Babadağ marble quarries for patrons across the empire.',
+      tr: 'Yakındaki Babadağ mermer ocaklarından gelen bloklarla imparatorluk genelindeki hamiler için portre ve kabartmalar yontar.',
+    },
+    backstory: {
+      en: 'Trained in the famed sculptor workshops behind the Bouleuterion, Zenas oversees commissions shipped from Aphrodisias to Rome and Italy. At sunrise he walks the north–south avenue past the newly raised Tetrapylon to inspect marble deliveries.',
+      tr: 'Bouleuterion’un ardındaki ünlü heykeltıraş atölyelerinde yetişen Zenas, Afrodisias’tan Roma ve İtalya’ya gönderilen siparişleri yönetir. Gün doğumunda yeni dikilen Tetrapylon’un önünden geçerek mermer teslimatlarını denetler.',
+    },
+    goal: {
+      en: 'Walk through the Tetrapylon to the Temple of Aphrodite, then inspect the relief porticoes of the Sebasteion.',
+      tr: 'Tetrapylon’dan geçip Afrodit Tapınağı’na ulaş, ardından Sebasteion’un kabartmalı portiklerini incele.',
+    },
+    voice: { pitch: 0.94, rate: 0.96 },
+    greeting: {
+      text: 'Khaire — our marble speaks long after we are gone.',
+      gloss: { en: 'Greetings — our marble speaks long after we are gone.', tr: 'Selam — mermerimiz bizden çok sonra bile konuşur.' },
+    },
+    reflections: {
+      tetrapylon: {
+        en: 'Sixteen spiral-fluted and carved columns frame the turn into Aphrodite’s sanctuary — every capital cut by our local workshops.',
+        tr: 'On altı sütun Afrodit kutsal alanına dönüşü çerçeveler — her bir başlık yerel atölyelerimizde yontuldu.',
+      },
+      'temple-of-aphrodite': {
+        en: 'The goddess of Aphrodisias brought our city tax immunity from Rome and patrons from every province.',
+        tr: 'Afrodisias tanrıçası kentimize Roma’dan vergi muafiyeti ve her eyaletten hamiler kazandırdı.',
+      },
+      sebasteion: {
+        en: 'Nearly two hundred relief panels line this court — Greek myth above, Roman imperial victories below.',
+        tr: 'Yaklaşık iki yüz kabartma pano bu avluyu sarar — üstte Yunan mitleri, altta Roma zaferleri.',
+      },
+    },
+    portrait: '',
+    colors: { body: '#d8cfc0', accent: '#8e5a3b' },
+    spawn: { lat: 37.7102, lon: 28.7251, heading: 180 },
+  },
+  {
+    id: 'tata',
+    name: 'Tata',
+    gender: 'f',
+    era: 'roman',
+    year: 200,
+    role: { en: 'Civic Benefactress', tr: 'Kent Hamisi ve Rahibe' },
+    bio: {
+      en: 'Funds public banquets and festivals in the South Agora, continuing a long Carian tradition of female civic patronage.',
+      tr: 'Güney Agora’da halka açık şölenler ve şenlikler düzenleyerek Karya’nın kadın kent hamiliği geleneğini sürdürür.',
+    },
+    backstory: {
+      en: 'Bearing an ancestral Carian name honoured in civic decrees, Tata sponsors athletic prizes at the Stadium and shaded porticoes around the South Agora pool where citizens gather at dusk.',
+      tr: 'Kent kararnamelerinde onurlandırılan köklü bir Karya adını taşıyan Tata, Stadyum’daki yarışma ödüllerini ve yurttaşların akşamları buluştuğu Güney Agora havuzu çevresindeki portikleri destekler.',
+    },
+    goal: {
+      en: 'Stroll beside the South Agora reflecting pool and walk south to the Theatre’s Archive Wall.',
+      tr: 'Güney Agora süs havuzu boyunca yürü ve güneydeki Tiyatro’nun Arşiv Duvarı’na uğra.',
+    },
+    voice: { pitch: 1.05, rate: 0.95 },
+    greeting: {
+      text: 'Khaire, xene — may the shade of the South Agora welcome you.',
+      gloss: { en: 'Greetings, stranger — may the shade of the South Agora welcome you.', tr: 'Selam yabancı — Güney Agora’nın gölgesi sizi ağırlasın.' },
+    },
+    reflections: {
+      'south-agora': {
+        en: 'A hundred and seventy metres of still water and plane trees — our civic park in the heart of Caria.',
+        tr: 'Yüz yetmiş metrelik durgun su ve çınarlar — Karya’nın kalbindeki kent parkımız.',
+      },
+      theatre: {
+        en: 'Read the Archive Wall by the stage: Roman emperors wrote directly to Aphrodisias confirming our freedom.',
+        tr: 'Sahne yanındaki Arşiv Duvarı’nı okuyun: Roma imparatorları özgürlüğümüzü onaylayarak doğrudan Afrodisias’a yazdı.',
+      },
+    },
+    portrait: '',
+    colors: { body: '#c87d63', accent: '#d2b48c' },
+    spawn: { lat: 37.7085, lon: 28.7248, heading: 270 },
+  },
+  {
+    id: 'asklepiodotos',
+    name: 'Asklepiodotos',
+    gender: 'm',
+    era: 'byzantine',
+    year: 500,
+    role: { en: 'Late Antique Scholar', tr: 'Geç Antik Dönem Filozofu' },
+    bio: {
+      en: 'Teaches philosophy in the houses near the Bouleuterion as the old temple becomes a grand Christian basilica.',
+      tr: 'Eski tapınak büyük bir Hristiyan bazilikasına dönüşürken Bouleuterion yakınındaki konaklarda felsefe dersleri verir.',
+    },
+    backstory: {
+      en: 'In AD 500 Aphrodisias remains a renowned seat of learning even as the empire transforms. Asklepiodotos walks between the Bouleuterion and the newly rebuilt cathedral basilica, debating with students beneath the marble colonnades.',
+      tr: 'MS 500’de imparatorluk dönüşürken Afrodisias hâlâ ünlü bir bilim merkezidir. Asklepiodotos, Bouleuterion ile yeni kurulan katedral bazilikası arasında yürüyerek mermer portiklerin altında öğrencileriyle tartışır.',
+    },
+    goal: {
+      en: 'Walk from the Bouleuterion to the converted cathedral basilica and view the northern Stadium.',
+      tr: 'Bouleuterion’dan dönüştürülen katedral bazilikasına yürü ve kuzeydeki Stadyum’a bak.',
+    },
+    voice: { pitch: 0.88, rate: 0.92 },
+    greeting: {
+      text: 'Eirene soi — wisdom endures even as empires change their temples.',
+      gloss: { en: 'Peace to you — wisdom endures even as empires change their temples.', tr: 'Esenlik olsun — imparatorluklar tapınaklarını değiştirse de bilgelik sürer.' },
+    },
+    reflections: {
+      bouleuterion: {
+        en: 'Our council house still echoes with rhetoric and music on its nine marble tiers.',
+        tr: 'Meclis yapımız dokuz mermer oturma sırasında hâlâ hitabet ve müzikle yankılanır.',
+      },
+      stadium: {
+        en: 'Thirty thousand once cheered footraces here; now the eastern end serves as a compact arena.',
+        tr: 'Bir zamanlar otuz bin kişi burada koşuları izlerdi; şimdi doğu ucu küçük bir arena olarak kullanılıyor.',
+      },
+    },
+    portrait: '',
+    colors: { body: '#5a6875', accent: '#b79b68' },
+    spawn: { lat: 37.7094, lon: 28.7249, heading: 250 },
+  },
+]
+
 export const aphrodisiasPack: CityPack = {
   id: 'aphrodisias',
   name: { en: 'Aphrodisias', tr: 'Afrodisias' },
@@ -206,8 +335,8 @@ export const aphrodisiasPack: CityPack = {
   },
   defaultYear: 200,
   yearRange: [-100, 700],
-  // Core priority modes: Archaeological Map, 3D Free Tour, Guided Tour + Print. Walk mode is opt-in (HIER-002).
-  capabilities: { walk: false, ar: false, print: true },
+  // Core priority modes + opt-in Walk mode enabled in HIER-002.
+  capabilities: { walk: true, ar: false, print: true },
   eras: [
     { id: 'hellenistic', from: -100, to: -30, color: '#8a6f4e', label: { en: 'Late Hellenistic', tr: 'Geç Helenistik' } },
     { id: 'roman', from: -30, to: 330, color: '#b5653f', label: { en: 'Roman Imperial', tr: 'Roma İmparatorluk' } },
@@ -320,6 +449,37 @@ export const aphrodisiasPack: CityPack = {
     'Historical sources: UNESCO World Heritage List (1519); NYU / Oxford Aphrodisias Excavations',
   ],
   waterPreset: 'none',
+  grid: {
+    axisFrom: [37.7122, 28.7250],
+    axisTo: [37.7072, 28.7250],
+    pitchU: 44,
+    pitchV: 36,
+    stenoposW: 4,
+    plateiaW: 12,
+    mainHalf: 11,
+    blocksEast: 2,
+    blocksWest: 4,
+    paving: 'marble',
+    built: -30,
+    until: 650,
+    region: [
+      [37.7130, 28.7210],
+      [37.7132, 28.7262],
+      [37.7095, 28.7270],
+      [37.7062, 28.7258],
+      [37.7060, 28.7212],
+      [37.7096, 28.7204],
+    ],
+    note: {
+      en: 'Schematic north–south avenue and orthogonal marble street grid derived from NYU/Oxford excavation plans.',
+      tr: 'NYU/Oxford kazı planlarından türetilmiş şematik kuzey–güney caddesi ve dik açılı mermer sokak ızgarası.',
+    },
+  },
+  characters,
+  eraLabels: {
+    roman: { en: 'Roman Imperial', tr: 'Roma İmparatorluk', years: { en: 'c. AD 200', tr: 'MS y. 200' } },
+    byzantine: { en: 'Late Antique', tr: 'Geç Antik', years: { en: 'c. AD 500', tr: 'MS y. 500' } },
+  },
   print: {
     glossary: [
       { term: 'Tetrapylon', en: 'Four-way ceremonial gateway of four column groups.', tr: 'Dört sütun grubundan oluşan dört yönlü tören kapısı.' },

@@ -5,8 +5,7 @@ import { useApp, walkInputBlocked } from '../store'
 import { getTerrain, loadTerrain } from '../scene/terrainData'
 import { killFlight, rig } from '../scene/camera'
 import { GRID_AXES, HOUSE_RECTS, STREET_SEGS } from '../scene/CityGrid'
-import { CHARACTERS } from '../content/characters'
-import { GRID } from '../content/grid'
+import { getCity } from '../cities/active'
 import { sharedWorldProbe } from './physics'
 import { openStart } from './escape'
 import { NPC_STATE } from './Crowd'
@@ -166,13 +165,19 @@ export function WalkControls() {
   useEffect(() => {
     if (!active || !terrainReady) return
     const cam = camera as THREE.PerspectiveCamera
-    const t = getTerrain(), c = CHARACTERS.find((x) => x.id === character) ?? CHARACTERS[2]
+    const t = getTerrain()
+    const city = getCity()
+    const characters = city.characters ?? []
+    const c = characters.find((x) => x.id === character) ?? characters[0]
     if (!t) return
     const S = st.current
     killFlight()
     const resume = useApp.getState().walkSession
-    const [x, z] = resume ? [walk.x, walk.z] : t.toLocal(c.spawn.lat, c.spawn.lon)
-    Object.assign(walk, { x, z, vx: 0, vz: 0, vy: 0, grounded: true, yaw: resume ? walk.yaw : -THREE.MathUtils.degToRad(c.spawn.heading), pitch: resume ? walk.pitch : 0 })
+    const spawnLat = c ? c.spawn.lat : city.center[0]
+    const spawnLon = c ? c.spawn.lon : city.center[1]
+    const spawnHeading = c ? c.spawn.heading : 180
+    const [x, z] = resume ? [walk.x, walk.z] : t.toLocal(spawnLat, spawnLon)
+    Object.assign(walk, { x, z, vx: 0, vz: 0, vy: 0, grounded: true, yaw: resume ? walk.yaw : -THREE.MathUtils.degToRad(spawnHeading), pitch: resume ? walk.pitch : 0 })
     walk.feet = resume ? Math.max(walk.feet, t.heightAt(x, z)) : t.heightAt(x, z)
     useApp.getState().setWalkSession(true)
     useApp.getState().setWalkPaused(false)
@@ -511,10 +516,14 @@ export function WalkControls() {
   return null
 }
 
-let regionCache: { poly: Array<[number, number]> } | null = null
+let regionCache: { cityId: string; poly: Array<[number, number]> } | null = null
 function inCity(x: number, z: number, t: ReturnType<typeof getTerrain>) {
   if (!t) return false
-  if (!regionCache) regionCache = { poly: GRID.region.map(([la, lo]) => t.toLocal(la, lo)) }
+  const city = getCity()
+  if (!city.grid) return false
+  if (!regionCache || regionCache.cityId !== city.id) {
+    regionCache = { cityId: city.id, poly: city.grid.region.map(([la, lo]) => t.toLocal(la, lo)) }
+  }
   const poly = regionCache.poly
   let inside = false
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
