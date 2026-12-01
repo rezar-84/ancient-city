@@ -23,7 +23,6 @@ Agreed, not started. Ordered by priority.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
-| HIER-007 | Add GitHub Actions CI running lint, typecheck, unit tests, build, and `sdlc.py doctor` | 2 | devops-sre | none | Ready |
 
 ## Blocked
 
@@ -58,6 +57,7 @@ Newest first. Pre-Nuhut shipped milestones are summarised in `charter.md` and `a
 
 | ID | Task | Tier | Owner role | Depends on | Status | Completed |
 | --- | --- | --- | --- | --- | --- | --- |
+| HIER-007 | Add GitHub Actions CI running lint, typecheck, unit tests, build, and `sdlc.py doctor` | 2 | devops-sre | none | Done | 2026-12-01 |
 | HIER-004 | On-site geolocation mode ("you are here" on plan) & visitor offline pack | 2 | product-manager | HIER-001 | Done | 2026-12-01 |
 | HIER-002 | Aphrodisias opt-in game-like walkthrough (walk mode, characters, crowd & voices) | 2 | product-manager | HIER-001 | Done | 2026-12-01 |
 | HIER-003 | Integrate uncommitted walk courtyard escape solver (`escape.ts`) and `docs/tech/` overview | 2 | architect | none | Done | 2026-12-01 |
