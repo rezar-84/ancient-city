@@ -6,7 +6,7 @@ last-reviewed: 2026-12-01
 
 # Plan — HIER-007 GitHub Actions CI workflow
 
-**Tier:** 2 **Effort:** Normal **Depends on:** none
+**Tier:** 1 (raised from Tier 2: touches `.github/workflows/ci.yml`) **Effort:** Normal **Depends on:** none **Approved by:** `rezar-84` (2026-12-01)
 
 ## Problem
 

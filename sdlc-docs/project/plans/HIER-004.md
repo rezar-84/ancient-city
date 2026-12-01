@@ -6,7 +6,7 @@ last-reviewed: 2026-11-30
 
 # Plan — HIER-004 On-site geolocation mode ("you are here") and offline city cache button
 
-**Tier:** 2 **Effort:** Normal **Depends on:** HIER-001
+**Tier:** 1 (raised from Tier 2: touches `nginx.conf` and `public/sw.js`) **Effort:** Normal **Depends on:** HIER-001 **Approved by:** `rezar-84` (2026-12-01)
 
 ## Problem
 
