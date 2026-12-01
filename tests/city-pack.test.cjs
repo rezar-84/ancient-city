@@ -7,7 +7,7 @@ const ts = require('typescript')
 function loadTs(filePath, requireFn = require, globals = {}) {
   const code = ts.transpileModule(
     fs.readFileSync(filePath, 'utf8').replaceAll('import.meta.env.DEV', 'false'),
-    { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
+    { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } },
   ).outputText
   const context = { exports: {}, require: requireFn, ...globals }
   vm.runInNewContext(code, context, { filename: filePath })
@@ -103,4 +103,30 @@ test('aphrodisiasPack enables opt-in walk mode with valid grid, characters, and 
   const sebasteion = aphrodisiasPack.landmarks.find((l) => l.id === 'sebasteion')
   assert.equal(tetrapylon?.passable, true)
   assert.equal(sebasteion?.passable, true)
+})
+
+test('isInsideBbox and distanceKm handle inside, boundary, outside, and invalid coordinates', () => {
+  const { isInsideBbox, distanceKm } = loadTs('src/ui/GeoLocate.tsx', (id) => {
+    if (id === 'react') return { useEffect: () => {}, useRef: () => ({}), useState: () => [null, () => {}], useSyncExternalStore: (_s, g) => g() }
+    if (id === '../cities/active') return { useCity: () => ({}) }
+    if (id === '../store') return { useApp: () => ({}) }
+    if (id === '../i18n') return { useT: () => (k) => k }
+    if (id === '../content/types') return { pickL10n: (v) => v?.en ?? '' }
+    if (id === '../scene/terrainData') return { getTerrain: () => null }
+    if (id === '../scene/camera') return { flyTo: () => {}, orbitPose: () => [0, 0, 0] }
+    return require(id)
+  })
+  const bbox = { s: 37.6980, n: 37.7200, w: 28.7120, e: 28.7360 }
+  assert.equal(isInsideBbox(37.7091, 28.7240, bbox), true)
+  assert.equal(isInsideBbox(37.6980, 28.7120, bbox), true)
+  assert.equal(isInsideBbox(37.7200, 28.7360, bbox), true)
+  assert.equal(isInsideBbox(37.9255, 29.1260, bbox), false)
+  assert.equal(isInsideBbox(Number.NaN, 28.7240, bbox), false)
+  assert.equal(isInsideBbox(37.7091, Number.POSITIVE_INFINITY, bbox), false)
+
+  assert.equal(distanceKm(37.7091, 28.7240, 37.7091, 28.7240), 0)
+  // Hierapolis to Aphrodisias is ~43 km
+  const km = distanceKm(37.9255, 29.1260, 37.7091, 28.7240)
+  assert.ok(km > 40 && km < 46, `expected ~43 km, got ${km}`)
+  assert.ok(Number.isNaN(distanceKm(Number.NaN, 29.1, 37.7, 28.7)))
 })

@@ -9,6 +9,7 @@ import { pickL10n } from '../content/types'
 import { getVolume, onAmbientChange, setVolume } from './ambient'
 import type { Layer } from '../audio/engine'
 import { TimeOfDayButton, TimeOfDayPanel } from './TimeOfDay'
+import { GeoLocateButton, OfflineCacheButton } from './GeoLocate'
 
 /** `touch` gives each option a 44px hit target (walk HUD, character select on phones). */
 export function LangSwitch({ touch = false }: { touch?: boolean }) {
@@ -131,6 +132,10 @@ export function TopBar() {
             <LangSwitch />
           </div>
           <div className="hidden sm:block"><TimeOfDayButton /></div>
+          <div className="hidden lg:flex lg:items-center lg:gap-1.5">
+            <GeoLocateButton />
+            <OfflineCacheButton />
+          </div>
           <SoundMenu />
           <a className="glass btn-ghost hidden sm:inline-flex" href={guideHref} target="_blank" rel="noreferrer" title={t('guide')}>⎙</a>
           <a className="glass btn-ghost hidden sm:inline-flex" href={wallmapHref} target="_blank" rel="noreferrer" title={lang === 'en' ? 'A2 wall map' : 'A2 duvar haritası'}>◫</a>
@@ -159,6 +164,10 @@ export function TopBar() {
               {mode !== 'plan' && <div className="flex items-center justify-between"><span className="text-travertine/70">{lang === 'en' ? 'View' : 'Görünüm'}</span><EraSwitch /></div>}
               <div className="flex items-center justify-between"><span className="text-travertine/70">{lang === 'en' ? 'Language' : 'Dil'}</span><LangSwitch /></div>
               {mode !== 'plan' && <div className="border-t border-white/10 pt-3"><TimeOfDayPanel /></div>}
+              <div className="grid grid-cols-2 gap-2 border-t border-white/10 pt-3">
+                <GeoLocateButton compact />
+                <OfflineCacheButton compact />
+              </div>
               <div className="flex gap-2 border-t border-white/10 pt-3">
                 <a className="btn-ghost flex-1 justify-center rounded-xl border border-white/15" href={guideHref}>⎙ {t('guide')}</a>
                 <a className="btn-ghost flex-1 justify-center rounded-xl border border-white/15" href={posterHref}>▭ {lang === 'en' ? 'Posters' : 'Posterler'}</a>

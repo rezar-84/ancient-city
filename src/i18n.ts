@@ -59,6 +59,16 @@ const STRINGS = {
   historicMaps: { en: 'Historic maps', tr: 'Tarihi haritalar' },
   seeIn3d: { en: 'See in 3D', tr: '3B’de gör' },
   credits: { en: 'Credits', tr: 'Emeği geçenler' },
+  youAreHere: { en: 'You are here', tr: 'Buradasınız' },
+  geoStop: { en: 'Hide my location', tr: 'Konumumu gizle' },
+  geoDenied: { en: 'Location permission denied', tr: 'Konum izni reddedildi' },
+  geoUnavailable: { en: 'Location unavailable in this browser', tr: 'Bu tarayıcıda konum kullanılamıyor' },
+  geoOutside: { en: 'Outside site bounds', tr: 'Ören yeri sınırları dışında' },
+  saveOffline: { en: 'Save offline', tr: 'Çevrimdışı kaydet' },
+  savingOffline: { en: 'Saving…', tr: 'Kaydediliyor…' },
+  savedOffline: { en: 'Saved offline', tr: 'Çevrimdışı hazır' },
+  offlineUnavailable: { en: 'Offline cache requires production HTTPS', tr: 'Çevrimdışı önbellek HTTPS gerektirir' },
+  offlineQuota: { en: 'Storage full — saved partially', tr: 'Depolama dolu — kısmen kaydedildi' },
 } satisfies Record<string, Record<'en' | 'tr', string>>
 
 export type StrKey = keyof typeof STRINGS

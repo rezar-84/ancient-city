@@ -175,7 +175,7 @@ None on the runtime product path. Offline content-generation scripts (`scripts/*
 | seo | ☑ | content is publicly discoverable | |
 | cro-analyst | ☐ | there is a conversion or activation goal | Educational/cultural showcase with no conversion funnel or checkout |
 | devops-sre | ☑ | it deploys or runs somewhere | |
-| privacy-legal | ☑ | personal data, tracking, or public claims exist | Umami analytics (`stats.ferially.com`), Google 3D Tiles attribution/terms, CC/Wikimedia image credits |
+| privacy-legal | ☑ | personal data, tracking, or public claims exist | Umami analytics (`stats.ferially.com`), Google 3D Tiles attribution/terms, CC/Wikimedia image credits, opt-in client-only geolocation (ephemeral in-memory only, never persisted or transmitted; `HIER-004`) |
 | localisation | ☑ | it ships in more than one language | Ships in `en`, `tr`, expanding in `HIER-001` to per-city languages + `en` fallback |
 | data-engineer | ☑ | this project owns a dataset, a pipeline, or acquires third-party data | DEM/imagery/OSM pipelines in `scripts/` and `research/scripts/` |
 | ml-engineer | ☐ | a model, prompt, or retrieval step is on the product path | No runtime ML/LLM inference on product path |
