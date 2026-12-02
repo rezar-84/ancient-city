@@ -22,9 +22,9 @@ execFileSync('python3', ['-I', 'scripts/bake_terrain.py', '--config', configPath
 console.log(`[city:build] Baking ancient terrain imagery for ${cfg.id}...`)
 execFileSync('python3', ['-I', 'scripts/bake_ancient_texture.py', '--config', configPath], { stdio: 'inherit' })
 
-if (cfg.geoDir && existsSync(resolve(cfg.geoDir))) {
+if (cfg.geoDir && cfg.ruins?.out && existsSync(resolve(cfg.geoDir))) {
   console.log(`[city:build] Building OSM ruins for ${cfg.id}...`)
-  execFileSync('python3', ['-I', 'scripts/build_ruins.py'], { stdio: 'inherit' })
+  execFileSync('python3', ['-I', 'scripts/build_ruins.py', '--config', configPath], { stdio: 'inherit' })
 }
 
 console.log(`[city:build] Done for ${cfg.id}. Run "npm run city:check" to validate the pack.`)

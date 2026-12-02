@@ -1,8 +1,19 @@
 {
   "id": "hierapolis",
-  "name": { "en": "Hierapolis", "tr": "Hierapolis" },
-  "center": [37.9282, 29.1258],
-  "bbox": { "s": 37.91, "n": 37.94, "w": 29.105, "e": 29.143 },
+  "name": {
+    "en": "Hierapolis",
+    "tr": "Hierapolis"
+  },
+  "center": [
+    37.9282,
+    29.1258
+  ],
+  "bbox": {
+    "s": 37.91,
+    "n": 37.94,
+    "w": 29.105,
+    "e": 29.143
+  },
   "geoidOffsetM": 36,
   "terrain": {
     "grid": 256,
@@ -11,6 +22,92 @@
     "outDir": "public/cities/hierapolis/terrain"
   },
   "geoDir": "research/geo",
-  "ruinsOut": "src/content/ruins.ts",
-  "languages": ["en", "tr"]
+  "languages": [
+    "en",
+    "tr"
+  ],
+  "ruins": {
+    "out": "src/content/ruins.ts",
+    "skip": [
+      "Eastern Necropolis",
+      "Hierapolis",
+      "Necropolis",
+      "Northern Necropolis of Hierapolis",
+      "Southern Necropolis"
+    ],
+    "labels": {
+      "Stoa Basilica": {
+        "tr": "Stoa-Bazilika"
+      },
+      "Gymnasium": {
+        "tr": "Gymnasion"
+      },
+      "Gymnasium portico": {
+        "tr": "Gymnasion revakı"
+      },
+      "Octagonal Baths": {
+        "tr": "Sekizgen Hamam"
+      },
+      "Suburban Greek Theatre": {
+        "tr": "Kent dışı Grek Tiyatrosu"
+      },
+      "Church of the Sepulchre": {
+        "tr": "Mezar Kilisesi"
+      },
+      "Agiasma (Sanctuary Fountain)": {
+        "tr": "Ayazma (Kutsal Çeşme)"
+      },
+      "Baptistery": {
+        "tr": "Vaftizhane"
+      },
+      "Central Baths": {
+        "tr": "Merkezi Hamam"
+      },
+      "South Basilica": {
+        "tr": "Güney Bazilika"
+      },
+      "Roman Baths": {
+        "tr": "Roma Hamamı"
+      },
+      "House with the Ionic Columns": {
+        "tr": "İon Sütunlu Ev"
+      },
+      "Baths - Basilica": {
+        "en": "Bath-basilica",
+        "tr": "Hamam-Bazilika"
+      },
+      "Byzantine small church and cemetery": {
+        "tr": "Küçük Bizans kilisesi ve mezarlık"
+      },
+      "Tomb of Flavius Zeuxis and his sons (1st": {
+        "en": "Tomb of Flavius Zeuxis",
+        "tr": "Flavius Zeuxis ve oğullarının mezarı"
+      },
+      "Tumulus 51 (1st century AD)": {
+        "tr": "Tümülüs 51 (MS 1. yy)"
+      },
+      "Church": {
+        "tr": "Kilise"
+      },
+      "Monumental Nymphaeum": {
+        "tr": "Anıtsal Nymphaeum"
+      },
+      "Seldjuk Fortress Wall": {
+        "en": "Seljuk fortress",
+        "tr": "Selçuklu kalesi"
+      },
+      "East Gate": {
+        "tr": "Doğu Kapısı"
+      },
+      "St. Philip Gate": {
+        "tr": "Aziz Philippos Kapısı"
+      },
+      "Aurelius Ammianus Menandrianus": {
+        "tr": "Aurelius Ammianus Menandrianus"
+      },
+      "Tomb A18": {
+        "tr": "Mezar A18"
+      }
+    }
+  }
 }

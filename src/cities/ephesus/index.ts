@@ -1,5 +1,6 @@
 import type { CityPack } from '../types'
 import type { Landmark } from '../../content/types'
+import { RUINS, RUIN_LABELS } from './ruins'
 import { IMAGES } from './images'
 
 const UNESCO = { title: 'UNESCO World Heritage List — Ephesus (1018)', url: 'https://whc.unesco.org/en/list/1018/' }
@@ -454,8 +455,8 @@ export const ephesusPack: CityPack = {
     underlay: '/terrain/sat_2k.jpg',
     imgBox: { s: 37.9310, n: 37.9510, w: 27.3280, e: 27.3560 },
   },
-  ruins: [],
-  ruinLabels: [],
+  ruins: RUINS,
+  ruinLabels: RUIN_LABELS,
   grid: {
     axisFrom: [37.9427, 27.3360],
     axisTo: [37.9414, 27.3418],
@@ -593,6 +594,7 @@ export const ephesusPack: CityPack = {
   credits: [
     'Elevation: AWS Terrain Tiles (Mapzen/SRTM); Imagery: Esri World Imagery',
     'Historical sources: UNESCO World Heritage List (1018); Austrian Archaeological Institute (ÖAI) Ephesus Excavations',
+    'Mapped ruin footprints: © OpenStreetMap contributors, available under the Open Database Licence (ODbL).',
     'Photography: Wikimedia Commons contributors (CC BY / CC0 / Public Domain; per-photo credits in panel)',
   ],
   waterPreset: 'none',

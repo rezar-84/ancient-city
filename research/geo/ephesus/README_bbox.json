@@ -1,0 +1,24 @@
+{
+ "source": "OpenStreetMap via Overpass API (overpass-api.de)",
+ "license": "ODbL 1.0, (c) OpenStreetMap contributors",
+ "timestamp_osm_base": "2026-12-02T20:18:43Z",
+ "bbox_s_w_n_e": [
+  37.931,
+  27.328,
+  37.951,
+  27.356
+ ],
+ "counts": {
+  "archaeology": 54,
+  "city_walls": 1,
+  "ancient_streets": 0,
+  "footpaths": 1,
+  "modern_roads": 0,
+  "travertines_natural": 1,
+  "necropolis": 0,
+  "water_pools": 0,
+  "buildings_modern": 5,
+  "tourism_poi": 5,
+  "all_features": 58
+ }
+}

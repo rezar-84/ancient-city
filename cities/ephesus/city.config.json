@@ -1,8 +1,19 @@
 {
   "id": "ephesus",
-  "name": { "en": "Ephesus", "tr": "Efes" },
-  "center": [37.9404, 27.3414],
-  "bbox": { "s": 37.9310, "n": 37.9510, "w": 27.3280, "e": 27.3560 },
+  "name": {
+    "en": "Ephesus",
+    "tr": "Efes"
+  },
+  "center": [
+    37.9404,
+    27.3414
+  ],
+  "bbox": {
+    "s": 37.931,
+    "n": 37.951,
+    "w": 27.328,
+    "e": 27.356
+  },
   "geoidOffsetM": 36.5,
   "terrain": {
     "grid": 256,
@@ -10,5 +21,80 @@
     "satZoom": 16,
     "outDir": "public/cities/ephesus/terrain"
   },
-  "languages": ["en", "tr"]
+  "languages": [
+    "en",
+    "tr"
+  ],
+  "geoDir": "research/geo/ephesus",
+  "ruins": {
+    "out": "src/cities/ephesus/ruins.ts",
+    "skip": [
+      "Ephesus",
+      "Ancient Harbour"
+    ],
+    "open": [
+      "Commercial Market (Tetragonos Agora)",
+      "State Agora",
+      "Domitian Square",
+      "Triodos Square",
+      "Great Hall",
+      "Stadium",
+      "Cave of the Seven Sleepers"
+    ],
+    "labels": {
+      "Serapeion": {
+        "tr": "Serapis Tapınağı"
+      },
+      "Olympieion": {
+        "tr": "Olympieion"
+      },
+      "Vedius Gymnasium": {
+        "tr": "Vedius Gymnasionu"
+      },
+      "Stadium": {
+        "tr": "Stadyum"
+      },
+      "Harbour Thermae, Ephesos": {
+        "en": "Harbour Baths",
+        "tr": "Liman Hamamı"
+      },
+      "Ephesus Harbour Gymnasium": {
+        "en": "Harbour Gymnasium",
+        "tr": "Liman Gymnasionu"
+      },
+      "Theatre Gymnasium": {
+        "tr": "Tiyatro Gymnasionu"
+      },
+      "Byzantine Palace": {
+        "tr": "Bizans Sarayı"
+      },
+      "State Agora": {
+        "tr": "Devlet Agorası"
+      },
+      "East Gymnasium": {
+        "tr": "Doğu Gymnasionu"
+      },
+      "Gate of Magnesia": {
+        "en": "Magnesian Gate",
+        "tr": "Magnesia Kapısı"
+      },
+      "Cave of the Seven Sleepers": {
+        "tr": "Yedi Uyurlar Mağarası"
+      },
+      "South Gate (Gate of Mazeus and Mithridates)": {
+        "en": "Gate of Mazeus and Mithridates",
+        "tr": "Mazeus ve Mithridates Kapısı"
+      },
+      "Memmius Monument": {
+        "tr": "Memmius Anıtı"
+      },
+      "Fountain of Pollio": {
+        "tr": "Pollio Çeşmesi"
+      },
+      "Wall of Lysimachus": {
+        "en": "Wall of Lysimachos",
+        "tr": "Lysimakhos Surları"
+      }
+    }
+  }
 }

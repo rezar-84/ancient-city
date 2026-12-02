@@ -14,6 +14,12 @@ function loadTs(filePath, requireFn = require, globals = {}) {
   return context.exports
 }
 
+/** Load a city pack with its sibling data modules (./images, ./ruins) resolved from TypeScript source. */
+function loadPack(cityId) {
+  const dir = `src/cities/${cityId}`
+  return loadTs(`${dir}/index.ts`, (id) => (/^\.\/[a-z]+$/.test(id) && fs.existsSync(`${dir}/${id.slice(2)}.ts`) ? loadTs(`${dir}/${id.slice(2)}.ts`) : require(id)))
+}
+
 test('pickL10n and pickL10nList fall back to English for missing languages', () => {
   const { pickL10n, pickL10nList, lname } = loadTs('src/content/types.ts')
   assert.equal(pickL10n({ en: 'Theatre', tr: 'Tiyatro' }, 'tr'), 'Tiyatro')
@@ -89,10 +95,7 @@ test('createMassing produces finite bounded geometry for unmodelled monuments', 
 })
 
 test('aphrodisiasPack enables opt-in walk mode with valid grid, characters, and in-bounds spawns', () => {
-  const { aphrodisiasPack } = loadTs('src/cities/aphrodisias/index.ts', (id) => {
-    if (id === './images') return loadTs('src/cities/aphrodisias/images.ts')
-    return require(id)
-  })
+  const { aphrodisiasPack } = loadPack('aphrodisias')
   assert.equal(aphrodisiasPack.capabilities.walk, true)
   assert.ok(aphrodisiasPack.grid, 'aphrodisiasPack should define a street grid')
   assert.ok(aphrodisiasPack.landmarks.length >= 12, 'aphrodisiasPack should have >= 12 monuments')
@@ -145,10 +148,7 @@ test('isInsideBbox and distanceKm handle inside, boundary, outside, and invalid 
 })
 
 test('ephesusPack defines core modes, EN/TR fallbacks, and in-bounds monuments', () => {
-  const { ephesusPack } = loadTs('src/cities/ephesus/index.ts', (id) => {
-    if (id === './images') return loadTs('src/cities/ephesus/images.ts')
-    return require(id)
-  })
+  const { ephesusPack } = loadPack('ephesus')
   assert.equal(ephesusPack.id, 'ephesus')
   assert.equal(ephesusPack.capabilities.walk, false)
   assert.equal(ephesusPack.capabilities.print, true)
@@ -171,8 +171,8 @@ test('ephesusPack defines core modes, EN/TR fallbacks, and in-bounds monuments',
 
 test('every monument builder in Aphrodisias and Ephesus builds cleanly without throwing (including small odeons)', async () => {
   const THREE = await import('three')
-  const { aphrodisiasPack } = loadTs('src/cities/aphrodisias/index.ts', (id) => id === './images' ? loadTs('src/cities/aphrodisias/images.ts') : require(id))
-  const { ephesusPack } = loadTs('src/cities/ephesus/index.ts', (id) => id === './images' ? loadTs('src/cities/ephesus/images.ts') : require(id))
+  const { aphrodisiasPack } = loadPack('aphrodisias')
+  const { ephesusPack } = loadPack('ephesus')
   const { theatreScaenaeDetail } = loadTs('src/scene/generators/house.ts', (id) => {
     if (id === 'three') return THREE
     if (id === '../materials') {
@@ -245,5 +245,23 @@ test('signature Phase B builders (tetrapylon, stadium, celsusLibrary) produce fi
     const box = new THREE.Box3().setFromObject(group)
     assert.ok(Number.isFinite(box.min.x) && Number.isFinite(box.max.y), `${name} has finite bounds`)
     assert.ok(box.max.y > 8, `${name} height > 8 m (got ${box.max.y})`)
+  }
+})
+
+test('Aphrodisias and Ephesus ship OSM ruin footprints and labels inside their terrain bbox', () => {
+  for (const [cityId, exportName] of [['aphrodisias', 'aphrodisiasPack'], ['ephesus', 'ephesusPack']]) {
+    const pack = loadPack(cityId)[exportName]
+    const { s, n, w, e } = pack.bbox
+    assert.ok(pack.ruins.length >= 20, `${cityId}: expected mapped ruins, got ${pack.ruins.length}`)
+    assert.ok(pack.ruinLabels.length > 0, `${cityId}: expected ruin labels`)
+    for (const shape of pack.ruins) {
+      assert.ok(shape.p.length >= 2, `${cityId}: degenerate ruin shape`)
+      for (const [lat, lon] of shape.p) assert.ok(lat >= s && lat <= n && lon >= w && lon <= e, `${cityId}: ruin vertex ${lat},${lon} outside bbox`)
+    }
+    for (const label of pack.ruinLabels) {
+      assert.ok(label.en && label.tr, `${cityId}: ruin label needs en and tr`)
+      assert.ok(label.lat >= s && label.lat <= n && label.lon >= w && label.lon <= e, `${cityId}: label ${label.en} outside bbox`)
+    }
+    assert.ok(pack.credits.some((c) => c.includes('OpenStreetMap')), `${cityId}: OSM attribution missing from credits`)
   }
 })

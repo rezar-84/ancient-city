@@ -1,6 +1,7 @@
 import type { CityPack } from '../types'
 import type { Landmark } from '../../content/types'
 import type { Character } from '../../content/characters'
+import { RUINS, RUIN_LABELS } from './ruins'
 import { IMAGES } from './images'
 
 const UNESCO = { title: 'UNESCO World Heritage List — Aphrodisias (1519)', url: 'https://whc.unesco.org/en/list/1519/' }
@@ -558,8 +559,8 @@ export const aphrodisiasPack: CityPack = {
     underlay: '/terrain/sat_2k.jpg',
     imgBox: { s: 37.6980, n: 37.7200, w: 28.7120, e: 28.7360 },
   },
-  ruins: [],
-  ruinLabels: [],
+  ruins: RUINS,
+  ruinLabels: RUIN_LABELS,
   tour: [
     {
       id: 'welcome',
@@ -663,6 +664,7 @@ export const aphrodisiasPack: CityPack = {
   credits: [
     'Elevation: AWS Terrain Tiles (Mapzen/SRTM); Imagery: Esri World Imagery',
     'Historical sources: UNESCO World Heritage List (1519); NYU / Oxford Aphrodisias Excavations',
+    'Mapped ruin footprints: © OpenStreetMap contributors, available under the Open Database Licence (ODbL).',
     'Photography: Wikimedia Commons contributors (CC BY / CC0 / Public Domain; per-photo credits in panel)',
   ],
   waterPreset: 'none',
