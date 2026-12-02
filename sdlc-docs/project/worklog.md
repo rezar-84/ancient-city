@@ -30,6 +30,9 @@ last-reviewed: 2026-11-30
 
 <!-- New entries go here, above the older ones. -->
 
+- 2026-12-02 · HIER-014 · Fix City.tsx slope grounding for new/colonnaded builders and align Ephesus landmark coordinates onto real satellite ruins · effort: Lean · changed: src/cities/ephesus/index.ts, src/scene/City.tsx · verified: 20261202T164459Z: pass lint,typecheck,unit,contract,build · commits: 4dc4971
+
+
 - 2026-12-02 · HIER-011 · Phase A parity: expand Aphrodisias & Ephesus monuments, scholarly fields, tours, print data, and CC Wikimedia photos · effort: Lean · changed: src/cities/aphrodisias/index.ts, src/cities/ephesus/index.ts, public/cities/aphrodisias/img/bishops-palace_1.jpg (+55) · verified: 20261202T163556Z: pass lint,typecheck,unit,contract,build · commits: b2a2c0c e600304
 
 

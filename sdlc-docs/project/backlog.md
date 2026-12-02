@@ -16,7 +16,6 @@ is prioritised.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
-| HIER-014 | Fix City.tsx slope grounding for new/colonnaded builders and align Ephesus landmark coordinates onto real satellite ruins | 2 | architect | HIER-012 | In progress |
 
 ## Next
 
@@ -58,6 +57,7 @@ Newest first. Pre-Nuhut shipped milestones are summarised in `charter.md` and `a
 
 | ID | Task | Tier | Owner role | Depends on | Status | Completed |
 | --- | --- | --- | --- | --- | --- | --- |
+| HIER-014 | Fix City.tsx slope grounding for new/colonnaded builders and align Ephesus landmark coordinates onto real satellite ruins | 2 | architect | HIER-012 | Done | 2026-12-02 |
 | HIER-011 | Phase A parity: expand Aphrodisias & Ephesus monuments, scholarly fields, tours, print data, and CC Wikimedia photos | 2 | product-manager | HIER-001 | Done | 2026-12-02 |
 | HIER-012 | Phase B parity: signature 3D builders (Tetrapylon, curved Stadium, Library of Celsus) and Ephesus street grid | 2 | architect | HIER-001 | Done | 2026-12-02 |
 | HIER-010 | Fix multi-city WebGL context reuse, massing vertex colors, and bake distinct ancient terrain imagery for Aphrodisias & Ephesus | 2 | architect | HIER-001 | Done | 2026-12-02 |
