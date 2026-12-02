@@ -1,7 +1,7 @@
-/** Dev helper: window.__captureRenders() jumps the camera to every landmark view, renders and saves a JPEG
- * to public/renders/<id>.jpg (and <id>-2.jpg from a second angle) via the dev server. */
+/** Dev helper: window.__captureRenders() jumps the camera to every built landmark of the active city, renders and saves
+ * a JPEG to public/cities/<city>/renders/<id>.jpg (and <id>-2.jpg from a second angle) via the dev server. */
 import * as THREE from 'three'
-import { LANDMARKS } from '../content/landmarks'
+import { getCity } from '../cities/active'
 import { getTerrain } from './terrainData'
 import { orbitPose, rig } from './camera'
 import { useApp } from '../store'
@@ -72,7 +72,8 @@ export function installCapture(gl: GL, scene: THREE.Scene) {
     const prevSize = gl.getSize(new THREE.Vector2()), prevDpr = gl.getPixelRatio(), prevAspect = cam.aspect
     try {
     gl.setPixelRatio(1); gl.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix()
-    for (const l of LANDMARKS) {
+    const city = getCity()
+    for (const l of city.landmarks) {
       if (!l.builder) continue
       const [x, z] = t.toLocal(l.lat, l.lon)
       const target: [number, number, number] = [x, t.heightAt(x, z) + 6, z]
@@ -85,7 +86,7 @@ export function installCapture(gl: GL, scene: THREE.Scene) {
         if (capturePipeline.render) capturePipeline.render()
         else gl.render(scene, cam)
         const url = gl.domElement.toDataURL('image/jpeg', 0.86)
-        const response = await fetch(`/__save-render?id=${l.id}${suffix}`, { method: 'POST', body: url })
+        const response = await fetch(`/__save-render?id=${l.id}${suffix}&city=${city.id}`, { method: 'POST', body: url })
         if (!response.ok) throw new Error(`Capture failed: ${response.status}`)
         done.push(l.id + suffix)
       }

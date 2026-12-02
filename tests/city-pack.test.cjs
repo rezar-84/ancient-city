@@ -310,3 +310,17 @@ test('Aphrodisias and Ephesus ship OSM ruin footprints and labels inside their t
     assert.ok(pack.credits.some((c) => c.includes('OpenStreetMap')), `${cityId}: OSM attribution missing from credits`)
   }
 })
+
+test('Aphrodisias and Ephesus reconstruction renders exist for every built landmark, and capture is per city', () => {
+  for (const [cityId, exportName] of [['aphrodisias', 'aphrodisiasPack'], ['ephesus', 'ephesusPack']]) {
+    const built = loadPack(cityId)[exportName].landmarks.filter((l) => l.builder)
+    assert.ok(built.length >= 10, `${cityId} has built landmarks`)
+    for (const l of built) {
+      assert.equal(l.renders.length, 2, `${cityId}/${l.id} lists two renders`)
+      for (const r of l.renders) assert.ok(fs.statSync(`public/cities/${cityId}${r}`).size > 20000, `${cityId}${r} is a real image`)
+    }
+  }
+  const capture = fs.readFileSync('src/scene/captureRenders.ts', 'utf8')
+  assert.ok(!capture.includes('content/landmarks'), 'capture must not read the Hierapolis landmark list')
+  assert.ok(capture.includes('&city=${city.id}'), 'capture saves under the active city')
+})

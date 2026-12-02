@@ -423,7 +423,8 @@ export const ephesusPack: CityPack = {
     { year: 2000, label: { en: 'Protective roof completed over Terrace House 2, opening frescoes to visitors', tr: '2 No’lu Yamaç Ev üzerindeki koruyucu çatı tamamlanarak freskler ziyarete açılır' } },
     { year: 2015, label: { en: 'Inscribed as a UNESCO World Heritage Site', tr: 'UNESCO Dünya Mirası Listesi’ne alınır' } },
   ],
-  landmarks,
+  // every built monument has two reconstruction renders, captured with window.__captureRenders() in the dev server
+  landmarks: landmarks.map((l) => (l.builder ? { ...l, renders: [`/renders/${l.id}.jpg`, `/renders/${l.id}-2.jpg`] } : l)),
   plan: {
     wallsBuilt: -290,
     wallsUntil: 650,

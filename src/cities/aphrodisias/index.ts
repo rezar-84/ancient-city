@@ -534,7 +534,8 @@ export const aphrodisiasPack: CityPack = {
     { year: 1990, label: { en: 'Anastylosis of the Tetrapylon completed', tr: 'Tetrapylon’un ayağa kaldırılması tamamlanır' } },
     { year: 2017, label: { en: 'Inscribed as a UNESCO World Heritage Site', tr: 'UNESCO Dünya Mirası Listesi’ne alınır' } },
   ],
-  landmarks,
+  // every built monument has two reconstruction renders, captured with window.__captureRenders() in the dev server
+  landmarks: landmarks.map((l) => (l.builder ? { ...l, renders: [`/renders/${l.id}.jpg`, `/renders/${l.id}-2.jpg`] } : l)),
   plan: {
     wallsBuilt: 350,
     wallsUntil: 700,
