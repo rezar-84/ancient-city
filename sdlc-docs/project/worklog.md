@@ -30,6 +30,15 @@ last-reviewed: 2026-11-30
 
 <!-- New entries go here, above the older ones. -->
 
+- 2026-12-03 · HIER-018 · Per-city 3D render capture and renders for Aphrodisias & Ephesus · effort: Lean · changed: public/cities/aphrodisias/renders/bishops-palace-2.jpg, public/cities/aphrodisias/renders/bishops-palace.jpg, public/cities/aphrodisias/renders/bouleuterion-2.jpg (+49) · verified: 20261202T210405Z: pass lint,typecheck,unit,contract,build · commits: 31186a7
+
+
+- 2026-12-03 · HIER-016 · Align Aphrodisias & Ephesus landmark position, orientation and scale to OSM/satellite; fix ignored builderOpts keys · effort: Lean · changed: cities/aphrodisias/city.config.json, cities/ephesus/city.config.json, public/cities/aphrodisias/terrain/height.bin (+10) · verified: 20261202T210258Z: pass lint,typecheck,unit,contract,build · commits: 20eba93
+
+
+- 2026-12-03 · HIER-017 · Monument fidelity: Tetrapylon, Stadium, Sebasteion, South Agora pool, Library of Celsus, Temple of Hadrian, Terrace Houses, sloped colonnades · effort: Lean · changed: src/content/plan.ts, src/scene/City.tsx, src/scene/generators/colonnade.ts (+3) · verified: 20261202T210314Z: pass lint,typecheck,unit,contract,build · commits: db2cc70
+
+
 - 2026-12-02 · HIER-015 · Per-city OSM ruin footprints and plan labels for Aphrodisias & Ephesus (build_ruins.py --config) · effort: Lean · changed: README.md, cities/aphrodisias/city.config.json, cities/ephesus/city.config.json (+34) · verified: 20261202T202647Z: pass lint,typecheck,unit,contract,build · commits: 3cb9b0d
 
 

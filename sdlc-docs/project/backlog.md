@@ -16,9 +16,6 @@ is prioritised.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
-| HIER-016 | Align Aphrodisias & Ephesus landmark position, orientation and scale to OSM/satellite; fix ignored `builderOpts` keys | 2 | architect | HIER-015 | In progress |
-| HIER-017 | Monument fidelity: Tetrapylon, Stadium, Sebasteion, South Agora pool, Library of Celsus, Temple of Hadrian, Terrace Houses, sloped colonnades | 2 | architect | HIER-016 | Ready |
-| HIER-018 | Per-city 3D render capture and renders for Aphrodisias & Ephesus | 2 | architect | HIER-017 | Ready |
 
 ## Next
 
@@ -60,6 +57,9 @@ Newest first. Pre-Nuhut shipped milestones are summarised in `charter.md` and `a
 
 | ID | Task | Tier | Owner role | Depends on | Status | Completed |
 | --- | --- | --- | --- | --- | --- | --- |
+| HIER-018 | Per-city 3D render capture and renders for Aphrodisias & Ephesus | 2 | architect | HIER-017 | Done | 2026-12-03 |
+| HIER-016 | Align Aphrodisias & Ephesus landmark position, orientation and scale to OSM/satellite; fix ignored `builderOpts` keys | 2 | architect | HIER-015 | Done | 2026-12-03 |
+| HIER-017 | Monument fidelity: Tetrapylon, Stadium, Sebasteion, South Agora pool, Library of Celsus, Temple of Hadrian, Terrace Houses, sloped colonnades | 2 | architect | HIER-016 | Done | 2026-12-03 |
 | HIER-015 | Per-city OSM ruin footprints and plan labels for Aphrodisias & Ephesus (`build_ruins.py --config`) | 2 | architect | HIER-011 | Done | 2026-12-02 |
 | HIER-019 | Defect (S1 on macOS): `src/scene/Water.tsx` collides with `src/scene/water/` on case-insensitive filesystems, so typecheck, unit tests and build fail on Apple Silicon | 2 | architect | none | Done | 2026-12-02 |
 | HIER-014 | Fix City.tsx slope grounding for new/colonnaded builders and align Ephesus landmark coordinates onto real satellite ruins | 2 | architect | HIER-012 | Done | 2026-12-02 |
