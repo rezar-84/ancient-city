@@ -16,7 +16,6 @@ is prioritised.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
-| HIER-020 | TopBar city switcher: the city name badge becomes one dropdown (cities with region and active mark, plus Title screen); remove the separate `<select>` | 3 | frontend | none | In progress |
 
 ## Next
 
@@ -58,6 +57,7 @@ Newest first. Pre-Nuhut shipped milestones are summarised in `charter.md` and `a
 
 | ID | Task | Tier | Owner role | Depends on | Status | Completed |
 | --- | --- | --- | --- | --- | --- | --- |
+| HIER-020 | TopBar city switcher: the city name badge becomes one dropdown (cities with region and active mark, plus Title screen); remove the separate `<select>` | 3 | frontend | none | Done | 2026-12-03 |
 | HIER-018 | Per-city 3D render capture and renders for Aphrodisias & Ephesus | 2 | architect | HIER-017 | Done | 2026-12-03 |
 | HIER-016 | Align Aphrodisias & Ephesus landmark position, orientation and scale to OSM/satellite; fix ignored `builderOpts` keys | 2 | architect | HIER-015 | Done | 2026-12-03 |
 | HIER-017 | Monument fidelity: Tetrapylon, Stadium, Sebasteion, South Agora pool, Library of Celsus, Temple of Hadrian, Terrace Houses, sloped colonnades | 2 | architect | HIER-016 | Done | 2026-12-03 |
