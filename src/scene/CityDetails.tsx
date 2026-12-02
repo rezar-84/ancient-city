@@ -9,7 +9,7 @@ import { useCity } from '../cities/active'
 import { timeGated, useApp } from '../store'
 import { gridFrame, stallSpots } from '../walk/spots'
 import { onStreet, walk } from '../walk/WalkControls'
-import { waterHere } from './Water'
+import { waterHere } from './WaterSurfaces'
 import { FACADE_MODULES } from './generators/house'
 import { FACADE_PLACEMENTS } from './CityGrid'
 

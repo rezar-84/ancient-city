@@ -10,7 +10,7 @@ import { sharedWorldProbe } from './physics'
 import { openStart } from './escape'
 import { NPC_STATE } from './Crowd'
 import { sceneUniforms } from '../scene/Terrain'
-import { waterHere } from '../scene/Water'
+import { waterHere } from '../scene/WaterSurfaces'
 import { addRipple } from '../scene/water'
 import { jumpLaunch, longJumpSteer, ROLL, ROLL_MS, rollCurve, rollSpeed, slideMove } from './moves'
 
