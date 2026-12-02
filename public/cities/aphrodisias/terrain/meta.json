@@ -14,5 +14,23 @@
   "maxH": 650.9439697265625,
   "mPerDegLon": 88068.30937749619,
   "mPerDegLat": 110574,
-  "credits": "Elevation: AWS Terrain Tiles (Mapzen/SRTM); Imagery: Esri World Imagery"
+  "credits": "Elevation: AWS Terrain Tiles (Mapzen/SRTM); Imagery: Esri World Imagery",
+  "levelled": [
+    {
+      "name": "South Agora",
+      "lat": 37.70788,
+      "lon": 28.72402,
+      "length": 222,
+      "width": 72,
+      "bearing": 85
+    },
+    {
+      "name": "Stadium",
+      "lat": 37.71265,
+      "lon": 28.72208,
+      "length": 272,
+      "width": 64,
+      "bearing": 91
+    }
+  ]
 }

@@ -277,6 +277,22 @@ test('signature monument builders produce finite geometry at the requested footp
   assert.ok(terraces.box.min.y < -12.8 / 2 - 2, 'retaining walls reach below the lower slope')
 })
 
+test('builderOptions lists every shared builder and each pack only passes options its builder reads', () => {
+  const { BUILDER_OPTION_KEYS, PLACEMENT_OPTION_KEYS } = loadTs('src/scene/builderOptions.ts')
+  const registry = fs.readFileSync('src/scene/generators/index.ts', 'utf8')
+  const names = [...registry.slice(registry.indexOf('export const BUILDERS')).matchAll(/^  ([a-zA-Z]+): \(/gm)].map((x) => x[1])
+  assert.ok(names.length >= 18, 'parsed the builder registry')
+  for (const name of names) if (name !== 'wall' && name !== 'necropolis') assert.ok(BUILDER_OPTION_KEYS[name], `builderOptions.ts is missing '${name}'`)
+  for (const [cityId, exportName] of [['aphrodisias', 'aphrodisiasPack'], ['ephesus', 'ephesusPack']]) {
+    for (const l of loadPack(cityId)[exportName].landmarks) {
+      if (!l.builder) continue
+      assert.ok(BUILDER_OPTION_KEYS[l.builder], `${cityId}/${l.id}: unknown builder '${l.builder}'`)
+      for (const key of Object.keys(l.builderOpts ?? {}))
+        assert.ok(BUILDER_OPTION_KEYS[l.builder].includes(key) || PLACEMENT_OPTION_KEYS.includes(key), `${cityId}/${l.id}: '${l.builder}' ignores builderOpts.${key}`)
+    }
+  }
+})
+
 test('Aphrodisias and Ephesus ship OSM ruin footprints and labels inside their terrain bbox', () => {
   for (const [cityId, exportName] of [['aphrodisias', 'aphrodisiasPack'], ['ephesus', 'ephesusPack']]) {
     const pack = loadPack(cityId)[exportName]

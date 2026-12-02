@@ -6,6 +6,7 @@
  * - Every landmark has valid coordinates inside bbox, English name/summary, and no duplicate IDs
  * - Every tour step referencing a landmark points to an existing landmark ID
  * - Every local asset referenced by landmarks/print exists on disk
+ * - Every builderOpts key is one its shared builder actually reads (src/scene/builderOptions.ts)
  * - Capabilities consistency: walk === true requires characters; walk === false is allowed without characters
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -36,6 +37,8 @@ function loadTsModule(filePath, cache = new Map()) {
   vm.runInNewContext(js, { exports: mod.exports, module: mod, require: localRequire }, { filename: full })
   return mod.exports
 }
+
+const { BUILDER_OPTION_KEYS, PLACEMENT_OPTION_KEYS } = loadTsModule('src/scene/builderOptions.ts')
 
 const SHARED_PREFIXES = ['/tex/', '/models/citizens/', '/models/animals/', '/brand/', '/audio/sfx/']
 function resolvePublicPath(assetBase, p) {
@@ -93,6 +96,16 @@ export function validateCityPack(cityId) {
       if (!l.summary?.en) errors.push(`${cityId}: landmark '${l.id}' missing summary.en`)
       if (l.lat < s || l.lat > n || l.lon < w || l.lon > e) {
         errors.push(`${cityId}: landmark '${l.id}' (${l.lat}, ${l.lon}) outside bbox`)
+      }
+      // A builderOpts key its builder does not read is silently dropped (the monument renders at default size)
+      const known = BUILDER_OPTION_KEYS[l.builder]
+      if (known) {
+        const optionSets = [l.builderOpts, l.eraPhases?.earlyOpts, l.eraPhases?.lateOpts]
+        for (const key of optionSets.flatMap((o) => Object.keys(o ?? {}))) {
+          if (!known.includes(key) && !PLACEMENT_OPTION_KEYS.includes(key)) {
+            errors.push(`${cityId}: landmark '${l.id}' passes builderOpts.${key}, which the '${l.builder}' builder ignores (it reads: ${known.join(', ')})`)
+          }
+        }
       }
       for (const im of l.images ?? []) {
         const fp = resolvePublicPath(pack.assetBase, im.src)

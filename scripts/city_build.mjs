@@ -19,6 +19,11 @@ const cfg = JSON.parse(readFileSync(configPath, 'utf8'))
 console.log(`[city:build] Building terrain for ${cfg.id}...`)
 execFileSync('python3', ['-I', 'scripts/bake_terrain.py', '--config', configPath], { stdio: 'inherit' })
 
+if (cfg.terrain?.level?.length) {
+  console.log(`[city:build] Levelling the DEM under flat monuments for ${cfg.id}...`)
+  execFileSync('python3', ['-I', 'scripts/level_terrain.py', '--config', configPath], { stdio: 'inherit' })
+}
+
 console.log(`[city:build] Baking ancient terrain imagery for ${cfg.id}...`)
 execFileSync('python3', ['-I', 'scripts/bake_ancient_texture.py', '--config', configPath], { stdio: 'inherit' })
 

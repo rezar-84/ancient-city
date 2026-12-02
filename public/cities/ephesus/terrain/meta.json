@@ -14,5 +14,15 @@
   "maxH": 350.1872253417969,
   "mPerDegLon": 87791.88454149548,
   "mPerDegLat": 110574,
-  "credits": "Elevation: AWS Terrain Tiles (Mapzen/SRTM); Imagery: Esri World Imagery"
+  "credits": "Elevation: AWS Terrain Tiles (Mapzen/SRTM); Imagery: Esri World Imagery",
+  "levelled": [
+    {
+      "name": "Tetragonos Agora",
+      "lat": 37.94001,
+      "lon": 27.34065,
+      "length": 147,
+      "width": 143,
+      "bearing": 104
+    }
+  ]
 }

@@ -19,7 +19,25 @@
     "grid": 256,
     "demZoom": 15,
     "satZoom": 16,
-    "outDir": "public/cities/aphrodisias/terrain"
+    "outDir": "public/cities/aphrodisias/terrain",
+    "level": [
+      {
+        "name": "South Agora",
+        "lat": 37.70788,
+        "lon": 28.72402,
+        "length": 222,
+        "width": 72,
+        "bearing": 85
+      },
+      {
+        "name": "Stadium",
+        "lat": 37.71265,
+        "lon": 28.72208,
+        "length": 272,
+        "width": 64,
+        "bearing": 91
+      }
+    ]
   },
   "languages": [
     "en",

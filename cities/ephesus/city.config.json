@@ -19,7 +19,17 @@
     "grid": 256,
     "demZoom": 15,
     "satZoom": 16,
-    "outDir": "public/cities/ephesus/terrain"
+    "outDir": "public/cities/ephesus/terrain",
+    "level": [
+      {
+        "name": "Tetragonos Agora",
+        "lat": 37.94001,
+        "lon": 27.34065,
+        "length": 147,
+        "width": 143,
+        "bearing": 104
+      }
+    ]
   },
   "languages": [
     "en",
