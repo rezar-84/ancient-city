@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, Typecheck, Tests, Build & SDLC
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npx tsc -b
+
+      - name: Unit tests
+        run: npm test
+
+      - name: City-pack contract check
+        run: npm run city:check
+
+      - name: Production build
+        run: npm run build
+
+      - name: SDLC doctor
+        run: python3 .ai-sdlc/bin/sdlc.py doctor
+
+      - name: SDLC PR gate
+        if: github.event_name == 'pull_request'
+        run: >
+          python3 .ai-sdlc/bin/sdlc.py ci-check
+          --base "origin/${{ github.base_ref }}"
+          --head event
+          --charter-ref "origin/${{ github.base_ref }}"

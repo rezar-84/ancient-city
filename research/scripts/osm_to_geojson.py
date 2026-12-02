@@ -1,4 +1,5 @@
-"""Convert Overpass JSON (out body; >; out skel) to GeoJSON layers. Usage: python3 -I osm_to_geojson.py in.json outdir"""
+"""Convert Overpass JSON (out body; >; out skel) to GeoJSON layers.
+Usage: python3 -I osm_to_geojson.py in.json outdir [s,w,n,e]   (bbox recorded in README_bbox.json; defaults to the Hierapolis query)"""
 import json,sys,os
 d=json.load(open(sys.argv[1])); out=sys.argv[2]
 nodes={}; ways={}; rels=[]
@@ -59,7 +60,7 @@ for n in nodes.values():
     feats.append({'type':'Feature','id':'node/%d'%n['id'],'properties':dict(t,osm_id='node/%d'%n['id']),'geometry':{'type':'Point','coordinates':[n['lon'],n['lat']]}})
 def P(f): return f['properties']
 layers={
- 'archaeology':lambda p:any(k in p for k in ('historic','archaeological_site','ruins')) and p.get('historic') not in ('citywalls',),
+ 'archaeology':lambda p:(any(k in p for k in ('historic','archaeological_site','ruins')) or p.get('building')=='ruins') and p.get('historic') not in ('citywalls',),
  'city_walls':lambda p:p.get('historic')=='citywalls' or p.get('barrier')=='city_wall' or p.get('historic')=='city_gate' or (p.get('historic')=='tower'),
  'ancient_streets':lambda p:p.get('historic')=='street' or (p.get('name','')+p.get('name:en','')).lower().find('colonnaded')>=0 or 'frontinus street' in p.get('name','').lower(),
  'footpaths':lambda p:p.get('highway') in ('footway','path','pedestrian','steps','track','cycleway','bridleway'),
@@ -71,7 +72,7 @@ layers={
  'tourism_poi':lambda p:'tourism' in p or 'amenity' in p,
 }
 os.makedirs(out,exist_ok=True)
-meta={'source':'OpenStreetMap via Overpass API (overpass-api.de)','license':'ODbL 1.0, (c) OpenStreetMap contributors','timestamp_osm_base':d.get('osm3s',{}).get('timestamp_osm_base'),'bbox_s_w_n_e':[37.905,29.105,37.945,29.145],'counts':{}}
+meta={'source':'OpenStreetMap via Overpass API (overpass-api.de)','license':'ODbL 1.0, (c) OpenStreetMap contributors','timestamp_osm_base':d.get('osm3s',{}).get('timestamp_osm_base'),'bbox_s_w_n_e':[float(v) for v in sys.argv[3].split(',')] if len(sys.argv)>3 else [37.905,29.105,37.945,29.145],'counts':{}}
 for name,fn in layers.items():
     fs=[f for f in feats if fn(P(f))]
     json.dump({'type':'FeatureCollection','features':fs},open(os.path.join(out,name+'.geojson'),'w'),ensure_ascii=False)

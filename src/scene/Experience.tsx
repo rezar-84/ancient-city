@@ -1,4 +1,4 @@
-import { Suspense, lazy, use, useEffect, useRef } from 'react'
+import { Suspense, lazy, use, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer, OrbitControls, PerformanceMonitor, Stats } from '@react-three/drei'
 import * as THREE from 'three'
@@ -10,10 +10,11 @@ import { City } from './City'
 import { CityGrid } from './CityGrid'
 import { CityDetails } from './CityDetails'
 import { Pins } from './Pins'
+import { UserPin } from './UserPin'
 import { computeSky, SKY } from './sky'
 import { isLight } from './quality'
 import Torches from './Torches'
-import Water from './Water'
+import Water from './WaterSurfaces'
 import { PloutonionMist, SkyDome, patchFogChunks } from './Effects'
 import { sceneUniforms } from './Terrain'
 import { PlanInk } from './PlanInk'
@@ -22,9 +23,8 @@ import { WalkControls, walk } from '../walk/WalkControls'
 import { Crowd } from '../walk/Crowd'
 import { capturePipeline, installCapture } from './captureRenders'
 import { useApp } from '../store'
-import { useState } from 'react'
+import { getCity, useCity } from '../cities/active'
 
-const terrainPromise = loadTerrain()
 patchFogChunks()
 const PostFX = lazy(() => import('./PostFX'))
 const TodayTiles = lazy(() => import('./TodayTiles'))
@@ -39,10 +39,12 @@ const SHADOW_REFRESH_FRAMES = 30
 
 
 function World() {
+  const city = useCity()
+  const terrainPromise = useMemo(() => loadTerrain(city.id, city.assetBase), [city.id, city.assetBase])
   const data = use(terrainPromise)
   const era = useApp((s) => s.era)
   const walking = useApp((s) => s.mode === 'walk')
-  // mount the Today tiles on the first switch and keep them alive afterwards (one API session per visit)
+  // mount the Today tiles on the first switch and keep them alive afterwards (one API session per city visit)
   const [tilesWanted, setTilesWanted] = useState(false)
   useEffect(() => { if (era === 'today') setTilesWanted(true) }, [era])
   return (
@@ -51,10 +53,11 @@ function World() {
       <City terrain={data} />
       <CityGrid terrain={data} />
       <CityDetails terrain={data} />
-      <Crowd terrain={data} />
+      {city.capabilities.walk && <Crowd terrain={data} />}
       <Torches terrain={data} />
       <Water terrain={data} />
       {!walking && <Pins terrain={data} />}
+      <UserPin terrain={data} />
       <PloutonionMist terrain={data} />
       <PlanInk terrain={data} />
       {tilesWanted && <Suspense fallback={null}><TodayTiles terrain={data} active={era === 'today'} /></Suspense>}
@@ -187,20 +190,39 @@ function IntroOrbit() {
   return null
 }
 
-/** Camera moves when switching modes. */
+/** Camera moves when switching modes or cities. */
 function ModeCamera() {
   const mode = useApp((s) => s.mode)
+  const city = useCity()
   const prev = useRef(mode)
+  useEffect(() => {
+    let cancelled = false
+    void loadTerrain(city.id, city.assetBase).then((t) => {
+      if (cancelled || useApp.getState().selected) return
+      const [cx, cz] = t.toLocal(...city.center)
+      const cy = t.heightAt(cx, cz)
+      const cam = city.defaultCamera
+      const pose = orbitPose([cx, cy, cz], cam.explore.bearing, cam.explore.elev, cam.explore.dist)
+      if (rig.camera && rig.controls) {
+        rig.camera.position.set(...pose)
+        rig.controls.target.set(cx, cy, cz)
+        rig.controls.update()
+      }
+    }).catch(() => { /* terrain error handled by World / Loader */ })
+    return () => { cancelled = true }
+  }, [city])
   useEffect(() => {
     const from = prev.current
     prev.current = mode
     const t = getTerrain()
     if (!t || useApp.getState().selected) return
-    const [cx, cz] = t.toLocal(37.9282, 29.1258)
+    const curCity = getCity()
+    const [cx, cz] = t.toLocal(...curCity.center)
     const cy = t.heightAt(cx, cz)
-    if (mode === 'plan') void flyTo([cx, cy + 1900, cz + 1], [cx, cy, cz], 2.2)
+    const cam = curCity.defaultCamera
+    if (mode === 'plan') void flyTo([cx, cy + cam.planHeight, cz + 1], [cx, cy, cz], 2.2)
     else if (mode === 'explore' && (from === 'intro' || from === 'plan' || from === 'tour' || from === 'walk' || from === 'choose'))
-      void flyTo(orbitPose([cx, cy, cz], 235, 32, 1350), [cx, cy, cz], 2.6)
+      void flyTo(orbitPose([cx, cy, cz], cam.explore.bearing, cam.explore.elev, cam.explore.dist), [cx, cy, cz], 2.6)
   }, [mode])
   return null
 }
@@ -241,6 +263,7 @@ function Controls() {
 }
 
 export function Experience() {
+  const city = useCity()
   const showPerf = useApp((s) => s.showPerf)
   const mode = useApp((s) => s.mode)
   const maxDpr = Math.min(window.devicePixelRatio, 1.75)
@@ -272,15 +295,15 @@ export function Experience() {
       />
       <Lights />
       <Suspense fallback={null}>
-        <World />
+        <World key={`world-${city.id}`} />
       </Suspense>
       {fx && mode !== 'plan' && <Suspense fallback={null}><PostFX /></Suspense>}
       <GradeAnimator />
       <Controls />
       <IntroOrbit />
       <Navigation />
-      <WalkControls />
-      <ModeCamera />
+      {city.capabilities.walk && <WalkControls key={`walk-${city.id}`} />}
+      <ModeCamera key={`cam-${city.id}`} />
       {showPerf && <Stats />}
     </Canvas>
   )

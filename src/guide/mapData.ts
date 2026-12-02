@@ -1,4 +1,5 @@
-import { ERAS } from '../content/timeline'
+import { getCity } from '../cities/active'
+import { cityAsset } from '../cities/types'
 import type { Landmark, L10n } from '../content/types'
 
 /** Geometry helpers for the printed wall map: a metric projection into millimetres, terrain contours and relief. */
@@ -52,7 +53,8 @@ export const PHRYGIAN = { id: 'phrygian', from: -800, to: -200, color: '#5b4636'
 export const NATURE = { color: '#3f7f8f', label: { en: 'Natural feature', tr: 'Doğal oluşum' } as L10n }
 export function eraOf(year: number) {
   if (year < -200) return PHRYGIAN
-  return ERAS.find((e) => year >= e.from && year < e.to) ?? ERAS[ERAS.length - 1]
+  const eras = getCity().eras
+  return eras.find((e) => year >= e.from && year < e.to) ?? eras[eras.length - 1]
 }
 export const markerColor = (l: Landmark) => (l.category === 'nature' ? NATURE.color : eraOf(l.built).color)
 
@@ -68,12 +70,17 @@ export interface TerrainGrid {
   h: Float32Array
 }
 
-let terrainP: Promise<TerrainGrid> | null = null
-export function loadTerrainGrid(): Promise<TerrainGrid> {
-  terrainP ??= (async () => {
+const terrainPs = new Map<string, Promise<TerrainGrid>>()
+export function loadTerrainGrid(cityId?: string): Promise<TerrainGrid> {
+  const city = getCity()
+  const id = cityId ?? city.id
+  const existing = terrainPs.get(id)
+  if (existing) return existing
+  const base = id === city.id ? city.assetBase : `/cities/${id}`
+  const p = (async () => {
     const [meta, buf] = await Promise.all([
-      fetch('/terrain/meta.json').then((r) => r.json() as Promise<{ grid: number; bbox: Bounds }>),
-      fetch('/terrain/height.bin').then((r) => r.arrayBuffer()),
+      fetch(cityAsset({ assetBase: base }, '/terrain/meta.json')).then((r) => r.json() as Promise<{ grid: number; bbox: Bounds }>),
+      fetch(cityAsset({ assetBase: base }, '/terrain/height.bin')).then((r) => r.arrayBuffer()),
     ])
     const g = meta.grid, raw = new Float32Array(buf), h = new Float32Array(g * g)
     // light 3×3 blur so 13 m cells don't give stair-stepped contours
@@ -88,8 +95,12 @@ export function loadTerrainGrid(): Promise<TerrainGrid> {
       h[j * g + i] = s / n
     }
     return { g, bbox: meta.bbox, h }
-  })()
-  return terrainP
+  })().catch((err) => {
+    terrainPs.delete(id)
+    throw err
+  })
+  terrainPs.set(id, p)
+  return p
 }
 
 const cellLL = (t: TerrainGrid, i: number, j: number): LL => [

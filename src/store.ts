@@ -7,10 +7,17 @@ export type Era = 'ancient' | 'today'
 export type Lang = 'en' | 'tr'
 export type WalkOverlay = 'map' | 'settings' | null
 
+/** Optional capability check supplied by the active city registry so store.ts stays free of heavy content imports. */
+let walkCapabilityCheck: () => boolean = () => true
+export function registerWalkCapability(fn: () => boolean) { walkCapabilityCheck = fn }
+
 export const walkInputBlocked = (s: { mode: Mode; walkPaused: boolean; selected: string | null; walkOverlay: WalkOverlay }) =>
   s.mode !== 'walk' || s.walkPaused || s.selected !== null || s.walkOverlay !== null
 
 interface State {
+  cityId: string
+  setCityId: (id: string) => void
+  resetForCity: (id: string, defaultYear?: number) => void
   mode: Mode
   era: Era
   lang: Lang
@@ -61,6 +68,24 @@ const initialLang = (() => {
 })() as Lang
 
 export const useApp = create<State>((set) => ({
+  cityId: 'hierapolis',
+  setCityId: (cityId) => set({ cityId }),
+  resetForCity: (cityId, defaultYear = 200) => set({
+    cityId,
+    mode: 'intro',
+    era: 'ancient',
+    selected: null,
+    hovered: null,
+    year: defaultYear,
+    tourIndex: 0,
+    tourPlaying: false,
+    arOpen: false,
+    walkPaused: false,
+    walkOverlay: null,
+    walkSession: false,
+    character: null,
+    tiles: 'off',
+  }),
   mode: 'intro',
   era: 'ancient',
   lang: initialLang,
@@ -84,7 +109,10 @@ export const useApp = create<State>((set) => ({
   setShowGrid: (showGrid) => set({ showGrid }),
   tiles: 'off',
   setTiles: (tiles) => set({ tiles }),
-  setMode: (mode) => set({ mode, hovered: null, walkOverlay: null, walkPaused: false }),
+  setMode: (mode) => {
+    const next: Mode = (mode === 'walk' || mode === 'choose') && !walkCapabilityCheck() ? 'explore' : mode
+    set({ mode: next, hovered: null, walkOverlay: null, walkPaused: false })
+  },
   setEra: (era) => set({ era }),
   setLang: (lang) => { try { localStorage.setItem('lang', lang) } catch { /* ignore */ } set({ lang }) },
   select: (selected) => set({ selected }),

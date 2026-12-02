@@ -4,10 +4,8 @@ import { GoogleTilesRenderer } from '3d-tiles-renderer'
 import * as THREE from 'three'
 import type { Terrain } from './terrainData'
 import { useApp } from '../store'
+import { getCity } from '../cities/active'
 import { KEY, registerTodayAttribution } from './todayKey'
-
-/** EGM96 geoid undulation near Pamukkale (m): Google tiles use ellipsoidal heights, our DEM uses geoid heights. */
-const GEOID_N = 36
 
 /**
  * One renderer for the whole page visit. Recreating it on every Ancient/Today toggle would start a new
@@ -73,9 +71,10 @@ export default function TodayTiles({ terrain, active }: { terrain: Terrain; acti
   })
 
   if (!s) return null
+  const geoidOffset = getCity().geoidOffsetM
   // Google frame after setLatLonToYUp: +X north, +Z east  ->  ours: +X east, -Z north (rotate +90° about Y)
   return (
-    <group rotation-y={Math.PI / 2} position-y={-(terrain.meta.minH + GEOID_N)} visible={active}>
+    <group rotation-y={Math.PI / 2} position-y={-(terrain.meta.minH + geoidOffset)} visible={active}>
       <primitive object={s.tiles.group} />
     </group>
   )

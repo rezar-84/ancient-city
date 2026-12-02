@@ -1,7 +1,7 @@
 import { SKY } from '../scene/sky'
 import { useEffect, useRef, useState } from 'react'
 import { timeGated, useApp } from '../store'
-import { LANDMARKS } from '../content/landmarks'
+import { getCity, useCity } from '../cities/active'
 import { LANG_LABEL, PLACE_SOUND, langForYear, type VoiceLine } from '../content/soundscapes'
 import { getTerrain } from '../scene/terrainData'
 import { rig, flightListeners } from '../scene/camera'
@@ -9,7 +9,6 @@ import { walk } from '../walk/WalkControls'
 import * as CrowdModule from '../walk/Crowd'
 import { ensureAudio, musicAvailable, onVoice, playAmbientOneShot, playOneShot, playUi, playVoice, setBedLevels, setMusic, stopVoice, type Layer } from './engine'
 import { setBreezeLevel } from '../ui/ambient'
-import { GRID } from '../content/grid'
 import { TORCH_SPOTS } from '../scene/Torches'
 
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
@@ -63,12 +62,20 @@ const BED_LAYER: Record<string, Layer> = { 'dawn-birds': 'ambience', 'cicadas-da
 /** Drives the place soundscape from camera position, selection, mode and era. No DOM output except
  *  the caption shown while an ancient voice plays. */
 export function PlaceAudio() {
+  const city = useCity()
   const lang = useApp((s) => s.lang)
   const selected = useApp((s) => s.selected)
   const mode = useApp((s) => s.mode)
   const [voice, setVoice] = useState<VoiceLine | null>(null)
   const pos = useRef<Map<string, [number, number]>>(new Map())
+  const posCity = useRef<string>('')
   const discovered = useRef<Set<string>>(new Set())
+
+  useEffect(() => {
+    pos.current.clear()
+    discovered.current.clear()
+    posCity.current = city.id
+  }, [city.id])
 
   useEffect(() => onVoice(setVoice), [])
 
@@ -89,15 +96,22 @@ export function PlaceAudio() {
     const id = window.setInterval(() => {
       const t = getTerrain(), ctl = rig.controls, cam = rig.camera
       const s = useApp.getState()
+      const activeCity = getCity()
+      const landmarks = activeCity.landmarks
+      if (posCity.current !== activeCity.id) {
+        pos.current.clear()
+        discovered.current.clear()
+        posCity.current = activeCity.id
+      }
       if (!t || !ctl || !cam || s.mode === 'intro') { setBedLevels({}); setBreezeLevel(1); return }
-      if (!pos.current.size) for (const l of LANDMARKS) pos.current.set(l.id, t.toLocal(l.lat, l.lon))
+      if (!pos.current.size) for (const l of landmarks) pos.current.set(l.id, t.toLocal(l.lat, l.lon))
       const walking = s.mode === 'walk'
       const zoom = walking ? 120 : cam.position.distanceTo(ctl.target)
       const focusPt = walking ? cam.position : ctl.target
       const today = s.era === 'today' && s.mode !== 'plan'
       const levels: Record<string, number> = {}
       const add = (bed: string, v: number) => { if (today && !NATURE.has(bed)) v *= 0.15; levels[bed] = Math.max(levels[bed] ?? 0, v) }
-      for (const l of LANDMARKS) {
+      for (const l of landmarks) {
         const ps = PLACE_SOUND[l.id], p = pos.current.get(l.id)
         if (!ps || !p) continue
         const exists = !timeGated(s.mode) || (s.year >= l.built && (l.until === undefined || s.year <= l.until))
@@ -111,8 +125,8 @@ export function PlaceAudio() {
         if (w > 0) add(ps.bed, w * 0.6)
       }
       // the living city around you when the whole-city layer is on
-      if (s.showGrid && (s.mode === 'explore' || walking) && s.era === 'ancient') {
-        const [ax, az] = t.toLocal(...GRID.axisFrom), [bx, bz] = t.toLocal(...GRID.axisTo)
+      if (activeCity.grid && s.showGrid && (s.mode === 'explore' || walking) && s.era === 'ancient') {
+        const [ax, az] = t.toLocal(...activeCity.grid.axisFrom), [bx, bz] = t.toLocal(...activeCity.grid.axisTo)
         const mx = (ax + bx) / 2, mz = (az + bz) / 2
         const inCity = smooth(750, 350, Math.hypot(focusPt.x - mx, focusPt.z - mz))
         add('street', inCity * smooth(1600, 300, zoom) * 0.4)
@@ -152,7 +166,7 @@ export function PlaceAudio() {
       // discovery: a soft kithara chord the first time you come within 25 m of each place this walk
       if (!s.walkSession) discovered.current.clear()
       if (walking && s.walkSession) {
-        for (const l of LANDMARKS) {
+        for (const l of landmarks) {
           const p = pos.current.get(l.id)
           if (!p || discovered.current.has(l.id)) continue
           if (!(s.year >= l.built && (l.until === undefined || s.year <= l.until))) continue
@@ -187,12 +201,13 @@ export function PlaceAudio() {
       const band = bandOf(s.hour)
       const gated = timeGated(s.mode)
       // nearest existing landmark to the focus, with hysteresis
+      const landmarks = getCity().landmarks
       let next: string | null = null
       if (t && (walking || (ctl && cam && cam.position.distanceTo(ctl.target) < 700))) {
-        if (!pos.current.size) for (const l of LANDMARKS) pos.current.set(l.id, t.toLocal(l.lat, l.lon))
+        if (!pos.current.size) for (const l of landmarks) pos.current.set(l.id, t.toLocal(l.lat, l.lon))
         const fx = walking ? walk.x : ctl!.target.x, fz = walking ? walk.z : ctl!.target.z
         let best = Infinity
-        for (const l of LANDMARKS) {
+        for (const l of landmarks) {
           const p = pos.current.get(l.id)
           if (!p || (gated && !(s.year >= l.built && (l.until === undefined || s.year <= l.until)))) continue
           const d = Math.hypot(fx - p[0], fz - p[1])
@@ -218,11 +233,11 @@ export function PlaceAudio() {
 
   /** the focus is inside the ancient city walls (roughly: near the main street axis) */
   const cityNear = () => {
-    const t = getTerrain(), ctl = rig.controls
-    if (!t || !ctl) return false
+    const t = getTerrain(), ctl = rig.controls, grid = getCity().grid
+    if (!t || !ctl || !grid) return false
     const s = useApp.getState()
     const fx = s.mode === 'walk' ? walk.x : ctl.target.x, fz = s.mode === 'walk' ? walk.z : ctl.target.z
-    const [ax, az] = t.toLocal(...GRID.axisFrom), [bx, bz] = t.toLocal(...GRID.axisTo)
+    const [ax, az] = t.toLocal(...grid.axisFrom), [bx, bz] = t.toLocal(...grid.axisTo)
     return Math.hypot(fx - (ax + bx) / 2, fz - (az + bz) / 2) < 600
   }
 
@@ -287,8 +302,8 @@ export function PlaceAudio() {
   // ancient voice when a place is selected (not during the narrated tour)
   useEffect(() => {
     stopVoice()
-    if (!selected || mode === 'tour' || mode === 'intro') return
-    const l = LANDMARKS.find((x) => x.id === selected)
+    if (!selected || mode === 'tour' || mode === 'intro' || city.id !== 'hierapolis') return
+    const l = city.landmarks.find((x) => x.id === selected)
     const ps = PLACE_SOUND[selected]
     if (!l || !ps?.voice) return
     const s = useApp.getState()
@@ -297,7 +312,7 @@ export function PlaceAudio() {
     if (!v) return
     const timer = window.setTimeout(() => { void playVoice(v) }, 1400)
     return () => window.clearTimeout(timer)
-  }, [selected, mode])
+  }, [selected, mode, city])
 
   if (!voice) return null
   return (

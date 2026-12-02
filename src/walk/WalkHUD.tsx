@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useApp, walkInputBlocked } from '../store'
-import { CHARACTERS, ERA_LABEL } from '../content/characters'
-import { LANDMARKS } from '../content/landmarks'
+import { getCity, useCity } from '../cities/active'
+import { cityAsset } from '../cities/types'
 import { lname } from '../content/types'
-import { PLAN_VIEW } from '../content/plan'
 import { getTerrain } from '../scene/terrainData'
 import { PlanSVG } from '../guide/PlanSVG'
 import { walk } from './WalkControls'
@@ -18,9 +17,6 @@ const MAP_W = 170
 const TOP_BTN = 'glass btn-ghost h-11 w-11 shrink-0 justify-center px-0 sm:w-auto sm:px-4'
 const ROUND_BTN = 'glass pointer-events-auto grid touch-none place-items-center rounded-full text-sm'
 const greet = () => window.dispatchEvent(new Event('walk:greet'))
-const { s, n, w, e } = PLAN_VIEW
-const kx = Math.cos(((s + n) / 2) * Math.PI / 180)
-const MAP_H = MAP_W * ((n - s) / ((e - w) * kx))
 
 function exitWalk() {
   stopCharacterVoice()
@@ -75,11 +71,15 @@ export function WalkHUD() {
     const tick = (now: number) => {
       const t = getTerrain()
       if (t) {
+        const curCity = getCity()
+        const { s, n, w, e } = curCity.planView
+        const kx = Math.cos(((s + n) / 2) * Math.PI / 180)
+        const mapH = MAP_W * ((n - s) / ((e - w) * kx))
         const [la, lo] = t.toLatLon(walk.x, walk.z)
         const heading = ((-walk.yaw * 180) / Math.PI % 360 + 360) % 360
         if (dot.current) {
           dot.current.style.left = `${((lo - w) / (e - w)) * MAP_W}px`
-          dot.current.style.top = `${((n - la) / (n - s)) * MAP_H}px`
+          dot.current.style.top = `${((n - la) / (n - s)) * mapH}px`
           dot.current.style.transform = `translate(-50%,-50%) rotate(${heading}deg)`
         }
         if (ribbon.current) ribbon.current.style.transform = `translateX(${-heading * 2}px)`
@@ -88,7 +88,7 @@ export function WalkHUD() {
           lastNearAt = now
           // nearest standing monument within reach
           let best: string | null = null, bd = 70
-          for (const l of LANDMARKS) {
+          for (const l of curCity.landmarks) {
             if (year < l.built || (l.until !== undefined && year > l.until)) continue
             const [x, z] = t.toLocal(l.lat, l.lon)
             const d = Math.hypot(x - walk.x, z - walk.z)
@@ -128,9 +128,15 @@ export function WalkHUD() {
   const storyOpenRef = useRef(false)
   storyOpenRef.current = storyOpen
 
+  const city = useCity()
   if (!active) return null
-  const c = CHARACTERS.find((x) => x.id === character) ?? CHARACTERS[2]
-  const nearL = near ? LANDMARKS.find((l) => l.id === near) : null
+  const characters = city.characters ?? []
+  const c = characters.find((x) => x.id === character) ?? characters[0]
+  if (!c) return null
+  const eraLabel = city.eraLabels?.[c.era]?.[lang] ?? city.eraLabels?.[c.era]?.en ?? c.era
+  const { s: pvS, n: pvN, w: pvW, e: pvE } = city.planView
+  const mapH = MAP_W * ((pvN - pvS) / ((pvE - pvW) * Math.cos(((pvS + pvN) / 2) * Math.PI / 180)))
+  const nearL = near ? city.landmarks.find((l) => l.id === near) : null
   const hasReflection = !!(nearL && c.reflections[nearL.id])
   const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
   const toggleBackstoryVoice = () => {
@@ -148,10 +154,14 @@ export function WalkHUD() {
         <button type="button" onClick={() => { setStoryOpen((v) => !v); if (document.pointerLockElement) void document.exitPointerLock() }}
           aria-expanded={storyOpen} title={tr(lang, 'Character backstory & voice (J)', 'Karakter hikâyesi ve ses (J)')}
           className="glass flex min-h-11 max-w-full items-center gap-2.5 rounded-full py-1 pl-1 pr-4 text-left transition hover:ring-1 hover:ring-gold/60">
-          <img src={c.portrait} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover object-top ring-2 ring-gold/70" />
+          {c.portrait ? (
+            <img src={cityAsset(city, c.portrait)} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover object-top ring-2 ring-gold/70" />
+          ) : (
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full font-display text-sm text-ink ring-2 ring-gold/70" style={{ background: c.colors.accent }}>{c.name[0]}</span>
+          )}
           <div className="min-w-0 leading-tight">
             <p className="truncate font-display text-sm">{c.name}</p>
-            <p className="truncate text-[10px] text-travertine/65">{c.role[lang]} · {ERA_LABEL[c.era][lang]}<span className="hidden sm:inline"> · {formatYear(year, lang)}</span></p>
+            <p className="truncate text-[10px] text-travertine/65">{c.role[lang]} · {eraLabel}<span className="hidden sm:inline"> · {formatYear(year, lang)}</span></p>
           </div>
         </button>
         {storyOpen && (
@@ -213,7 +223,7 @@ export function WalkHUD() {
 
       {/* minimap */}
       <div data-walkui onClick={() => window.dispatchEvent(new Event('walk:map'))} className={'glass pointer-events-auto absolute bottom-4 right-4 hidden cursor-pointer overflow-hidden rounded-2xl p-1 ' + (selected ? '' : 'sm:[@media(pointer:fine)]:block')} title="M">
-        <div className="relative overflow-hidden rounded-xl" style={{ width: MAP_W, height: MAP_H }}>
+        <div className="relative overflow-hidden rounded-xl" style={{ width: MAP_W, height: mapH }}>
           <PlanSVG lang={lang} width={MAP_W * 2} withLabels={false} grid />
           <div ref={dot} className="absolute h-0 w-0" style={{ borderLeft: '6px solid transparent', borderRight: '6px solid transparent', borderBottom: '14px solid #c9553a', filter: 'drop-shadow(0 0 2px #fff)' }} />
         </div>

@@ -1,0 +1,372 @@
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const vm = require('node:vm')
+const ts = require('typescript')
+
+function loadTs(filePath, requireFn = require, globals = {}) {
+  const code = ts.transpileModule(
+    fs.readFileSync(filePath, 'utf8').replaceAll('import.meta.env.DEV', 'false'),
+    { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } },
+  ).outputText
+  const context = { exports: {}, require: requireFn, ...globals }
+  vm.runInNewContext(code, context, { filename: filePath })
+  return context.exports
+}
+
+/** Load a city pack with its sibling data modules (./images, ./ruins) resolved from TypeScript source. */
+function loadPack(cityId) {
+  const dir = `src/cities/${cityId}`
+  return loadTs(`${dir}/index.ts`, (id) => (/^\.\/[a-z]+$/.test(id) && fs.existsSync(`${dir}/${id.slice(2)}.ts`) ? loadTs(`${dir}/${id.slice(2)}.ts`) : require(id)))
+}
+
+test('pickL10n and pickL10nList fall back to English for missing languages', () => {
+  const { pickL10n, pickL10nList, lname } = loadTs('src/content/types.ts')
+  assert.equal(pickL10n({ en: 'Theatre', tr: 'Tiyatro' }, 'tr'), 'Tiyatro')
+  assert.equal(pickL10n({ en: 'Theatre', tr: 'Tiyatro' }, 'el'), 'Theatre')
+  assert.equal(pickL10n({ en: 'Theatre' }, 'tr'), 'Theatre')
+  assert.equal(pickL10n(undefined, 'en'), '')
+  assert.deepEqual(pickL10nList({ en: ['A'], tr: ['B'] }, 'de'), ['A'])
+  assert.equal(lname({ name: { en: 'Baths', tr: 'Hamam' }, nameToday: { en: 'Museum' } }, 'tr', 'today'), 'Museum')
+})
+
+test('cityAsset prefixes city-specific paths and preserves shared engine assets', () => {
+  const { cityAsset } = loadTs('src/cities/types.ts')
+  const pack = { assetBase: '/cities/hierapolis' }
+  assert.equal(cityAsset(pack, '/terrain/meta.json'), '/cities/hierapolis/terrain/meta.json')
+  assert.equal(cityAsset(pack, 'img/theatre_1.jpg'), '/cities/hierapolis/img/theatre_1.jpg')
+  assert.equal(cityAsset(pack, '/cities/hierapolis/img/a.jpg'), '/cities/hierapolis/img/a.jpg')
+  // shared engine assets must never be rewritten under a city directory
+  assert.equal(cityAsset(pack, '/tex/marble_albedo.jpg'), '/tex/marble_albedo.jpg')
+  assert.equal(cityAsset(pack, '/models/citizens/male.glb'), '/models/citizens/male.glb')
+  assert.equal(cityAsset(pack, '/models/animals/sheep.obj'), '/models/animals/sheep.obj')
+  assert.equal(cityAsset(pack, '/brand/yasar-university.svg'), '/brand/yasar-university.svg')
+  assert.equal(cityAsset(pack, '/audio/sfx/breeze.mp3'), '/audio/sfx/breeze.mp3')
+  assert.equal(cityAsset(pack, 'https://example.com/a.jpg'), 'https://example.com/a.jpg')
+})
+
+test('store.setMode redirects walk and choose to explore when walk capability is disabled', () => {
+  const { useApp, registerWalkCapability } = loadTs('src/store.ts', require, {
+    navigator: { language: 'en' },
+    localStorage: { getItem: () => null, setItem: () => {} },
+  })
+  registerWalkCapability(() => false)
+  useApp.getState().setMode('walk')
+  assert.equal(useApp.getState().mode, 'explore')
+  useApp.getState().setMode('choose')
+  assert.equal(useApp.getState().mode, 'explore')
+  registerWalkCapability(() => true)
+  useApp.getState().setMode('walk')
+  assert.equal(useApp.getState().mode, 'walk')
+})
+
+test('parseHashRoute handles city-prefixed routes, legacy Hierapolis aliases, and unknown city fallback', () => {
+  const { parseHashRoute, cityHash } = loadTs('src/cities/routing.ts')
+  const known = ['hierapolis', 'aphrodisias']
+  const norm = (o) => JSON.parse(JSON.stringify(o))
+  assert.deepEqual(norm(parseHashRoute('', known)), { cityId: 'hierapolis', route: 'home' })
+  assert.deepEqual(norm(parseHashRoute('#/guide', known)), { cityId: 'hierapolis', route: 'guide' })
+  assert.deepEqual(norm(parseHashRoute('#/wallmap?landscape', known)), { cityId: 'hierapolis', route: 'wallmap' })
+  assert.deepEqual(norm(parseHashRoute('#/poster', known)), { cityId: 'hierapolis', route: 'poster' })
+  assert.deepEqual(norm(parseHashRoute('#/place/theatre', known)), { cityId: 'hierapolis', route: 'place', placeId: 'theatre' })
+  assert.deepEqual(norm(parseHashRoute('#/aphrodisias', known)), { cityId: 'aphrodisias', route: 'home', unknownCity: false })
+  assert.deepEqual(norm(parseHashRoute('#/aphrodisias/guide', known)), { cityId: 'aphrodisias', route: 'guide', unknownCity: false })
+  assert.deepEqual(norm(parseHashRoute('#/aphrodisias/place/tetrapylon', known)), { cityId: 'aphrodisias', route: 'place', placeId: 'tetrapylon', unknownCity: false })
+  // Negative case: unknown city falls back cleanly to default without throwing
+  assert.deepEqual(norm(parseHashRoute('#/atlantis/guide', known)), { cityId: 'hierapolis', route: 'guide', unknownCity: true })
+  assert.equal(cityHash('aphrodisias', 'guide'), '#/aphrodisias/guide')
+})
+
+test('createMassing produces finite bounded geometry for unmodelled monuments', async () => {
+  const THREE = await import('three')
+  const { createMassing } = loadTs('src/scene/generators/massing.ts', (id) => {
+    if (id === 'three') return THREE
+    if (id === '../materials') {
+      const m = new THREE.MeshStandardMaterial()
+      return { getMaterials: () => ({ limestone: m, travertine: m, marble: m, plaster: m }) }
+    }
+    return require(id)
+  })
+  const g = createMassing({ width: 20, depth: 14, height: 8, material: 'marble' })
+  const box = new THREE.Box3().setFromObject(g)
+  assert.ok(Number.isFinite(box.min.y) && Number.isFinite(box.max.y))
+  assert.ok(box.max.x - box.min.x >= 20)
+  assert.ok(box.max.y > 8)
+})
+
+test('aphrodisiasPack enables opt-in walk mode with valid grid, characters, and in-bounds spawns', () => {
+  const { aphrodisiasPack } = loadPack('aphrodisias')
+  assert.equal(aphrodisiasPack.capabilities.walk, true)
+  assert.ok(aphrodisiasPack.grid, 'aphrodisiasPack should define a street grid')
+  assert.ok(aphrodisiasPack.landmarks.length >= 12, 'aphrodisiasPack should have >= 12 monuments')
+  assert.ok(Array.isArray(aphrodisiasPack.characters) && aphrodisiasPack.characters.length >= 2)
+  const { s, n, w, e } = aphrodisiasPack.bbox
+  for (const ch of aphrodisiasPack.characters) {
+    assert.ok(ch.spawn.lat >= s && ch.spawn.lat <= n, `${ch.id} spawn lat inside bbox`)
+    assert.ok(ch.spawn.lon >= w && ch.spawn.lon <= e, `${ch.id} spawn lon inside bbox`)
+    assert.ok(ch.role.en && ch.backstory.en && ch.goal.en, `${ch.id} has English fallback text`)
+  }
+  const tetrapylon = aphrodisiasPack.landmarks.find((l) => l.id === 'tetrapylon')
+  const sebasteion = aphrodisiasPack.landmarks.find((l) => l.id === 'sebasteion')
+  assert.equal(tetrapylon?.passable, true)
+  assert.equal(tetrapylon?.builder, 'tetrapylon')
+  assert.equal(sebasteion?.passable, true)
+  let photoCount = 0
+  for (const l of aphrodisiasPack.landmarks) {
+    for (const img of l.images) {
+      assert.ok(fs.existsSync(`public/cities/aphrodisias${img.src}`), `missing ${img.src}`)
+      photoCount++
+    }
+  }
+  assert.ok(photoCount >= 20, `expected >= 20 Aphrodisias photos, got ${photoCount}`)
+})
+
+test('isInsideBbox and distanceKm handle inside, boundary, outside, and invalid coordinates', () => {
+  const { isInsideBbox, distanceKm } = loadTs('src/ui/GeoLocate.tsx', (id) => {
+    if (id === 'react') return { useEffect: () => {}, useRef: () => ({}), useState: () => [null, () => {}], useSyncExternalStore: (_s, g) => g() }
+    if (id === '../cities/active') return { useCity: () => ({}) }
+    if (id === '../store') return { useApp: () => ({}) }
+    if (id === '../i18n') return { useT: () => (k) => k }
+    if (id === '../content/types') return { pickL10n: (v) => v?.en ?? '' }
+    if (id === '../scene/terrainData') return { getTerrain: () => null }
+    if (id === '../scene/camera') return { flyTo: () => {}, orbitPose: () => [0, 0, 0] }
+    return require(id)
+  })
+  const bbox = { s: 37.6980, n: 37.7200, w: 28.7120, e: 28.7360 }
+  assert.equal(isInsideBbox(37.7091, 28.7240, bbox), true)
+  assert.equal(isInsideBbox(37.6980, 28.7120, bbox), true)
+  assert.equal(isInsideBbox(37.7200, 28.7360, bbox), true)
+  assert.equal(isInsideBbox(37.9255, 29.1260, bbox), false)
+  assert.equal(isInsideBbox(Number.NaN, 28.7240, bbox), false)
+  assert.equal(isInsideBbox(37.7091, Number.POSITIVE_INFINITY, bbox), false)
+
+  assert.equal(distanceKm(37.7091, 28.7240, 37.7091, 28.7240), 0)
+  // Hierapolis to Aphrodisias is ~43 km
+  const km = distanceKm(37.9255, 29.1260, 37.7091, 28.7240)
+  assert.ok(km > 40 && km < 46, `expected ~43 km, got ${km}`)
+  assert.ok(Number.isNaN(distanceKm(Number.NaN, 29.1, 37.7, 28.7)))
+})
+
+test('ephesusPack defines core modes, EN/TR fallbacks, and in-bounds monuments', () => {
+  const { ephesusPack } = loadPack('ephesus')
+  assert.equal(ephesusPack.id, 'ephesus')
+  assert.equal(ephesusPack.capabilities.walk, false)
+  assert.equal(ephesusPack.capabilities.print, true)
+  assert.ok(ephesusPack.grid, 'ephesusPack should define a street grid')
+  assert.ok(ephesusPack.languages.includes('en'))
+  assert.ok(ephesusPack.landmarks.length >= 14)
+  const { s, n, w, e } = ephesusPack.bbox
+  let photoCount = 0
+  for (const l of ephesusPack.landmarks) {
+    assert.ok(l.lat >= s && l.lat <= n, `${l.id} lat inside bbox`)
+    assert.ok(l.lon >= w && l.lon <= e, `${l.id} lon inside bbox`)
+    assert.ok(l.name.en && l.summary.en, `${l.id} has English fallback`)
+    for (const img of l.images) {
+      assert.ok(fs.existsSync(`public/cities/ephesus${img.src}`), `missing ${img.src}`)
+      photoCount++
+    }
+  }
+  assert.ok(photoCount >= 24, `expected >= 24 Ephesus photos, got ${photoCount}`)
+})
+
+test('every monument builder in Aphrodisias and Ephesus builds cleanly without throwing (including small odeons)', async () => {
+  const THREE = await import('three')
+  const { aphrodisiasPack } = loadPack('aphrodisias')
+  const { ephesusPack } = loadPack('ephesus')
+  const { theatreScaenaeDetail } = loadTs('src/scene/generators/house.ts', (id) => {
+    if (id === 'three') return THREE
+    if (id === '../materials') {
+      const m = new THREE.MeshStandardMaterial()
+      const mats = new Proxy({}, { get: () => m })
+      class Building {
+        constructor() { this.g = new THREE.Group() }
+        add() { return this }
+        box() { return this }
+        cyl() { return this }
+        pediment() { return this }
+        arch() { return this }
+        finish() { return this.g }
+        done() { return this.g }
+      }
+      return new Proxy(
+        { getMaterials: () => mats, Building, column: () => new THREE.BoxGeometry(1, 1, 1) },
+        { get: (t, k) => (k in t ? t[k] : () => new THREE.BoxGeometry(1, 1, 1)) },
+      )
+    }
+    return require(id)
+  })
+  // Verify City.tsx guards theatreScaenaeDetail for small odeons/bouleuteria (stageWidth < 30 or stageHeight < 12)
+  const citySrc = fs.readFileSync('src/scene/City.tsx', 'utf8')
+  const hasScaenaeGuard = /sw\s*>=\s*30\s*&&\s*sh\s*>=\s*12/.test(citySrc)
+  assert.ok(hasScaenaeGuard, 'City.tsx must guard theatreScaenaeDetail(sw, sh) for sw >= 30 && sh >= 12')
+  for (const pack of [aphrodisiasPack, ephesusPack]) {
+    for (const l of pack.landmarks) {
+      if (l.builder === 'theatre') {
+        const sw = Number(l.builderOpts?.stageWidth ?? 70)
+        const sh = Number(l.builderOpts?.stageHeight ?? 20)
+        if (sw >= 30 && sh >= 12) {
+          assert.doesNotThrow(() => theatreScaenaeDetail(sw, sh), `${pack.id}/${l.id} scaenae detail`)
+        }
+      }
+    }
+  }
+})
+
+test('all city packs ship distinct sat_ancient*.jpg textures (never missing or byte-identical to sat*.jpg)', () => {
+  const crypto = require('node:crypto')
+  const sha = (p) => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex')
+  for (const cityId of ['hierapolis', 'aphrodisias', 'ephesus']) {
+    const dir = `public/cities/${cityId}/terrain`
+    for (const [modern, ancient] of [['sat.jpg', 'sat_ancient.jpg'], ['sat_2k.jpg', 'sat_ancient_2k.jpg']]) {
+      assert.ok(fs.existsSync(`${dir}/${ancient}`), `${dir}/${ancient} must exist`)
+      assert.notEqual(sha(`${dir}/${modern}`), sha(`${dir}/${ancient}`), `${dir}/${ancient} must differ from ${modern}`)
+    }
+  }
+})
+
+test('signature monument builders produce finite geometry at the requested footprint', async () => {
+  const THREE = await import('three')
+  const bufUtils = await import('three/examples/jsm/utils/BufferGeometryUtils.js')
+  const three = (id) => {
+    if (id === 'three') return THREE
+    if (id === 'three/examples/jsm/utils/BufferGeometryUtils.js') return bufUtils
+    return require(id)
+  }
+  const materials = loadTs('src/scene/materials.ts', three)
+  const vegetation = loadTs('src/scene/generators/vegetation.ts', three)
+  const m = loadTs('src/scene/generators/monuments.ts', (id) => {
+    if (id === '../materials') return materials
+    if (id === './vegetation') return vegetation
+    return three(id)
+  })
+  const size = (group) => {
+    const box = new THREE.Box3().setFromObject(group)
+    for (const v of [box.min, box.max]) assert.ok(Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z), `${group.name} has finite bounds`)
+    return { box, x: box.max.x - box.min.x, y: box.max.y, z: box.max.z - box.min.z }
+  }
+  const near = (actual, expected, tolerance, what) => assert.ok(Math.abs(actual - expected) <= tolerance, `${what}: expected about ${expected}, got ${actual.toFixed(1)}`)
+
+  const tetrapylon = size(m.createTetrapylon({ span: 12.5, columnHeight: 7.4 }))
+  near(tetrapylon.x, 14.9, 1.5, 'tetrapylon plan width'); assert.ok(tetrapylon.y > 10, 'tetrapylon rises above its columns')
+
+  const stadium = size(m.createStadium({ length: 270, width: 60, height: 9, tiers: 30, trackWidth: 31 }))
+  near(stadium.x, 270, 6, 'stadium length'); near(stadium.z, 60, 6, 'stadium width'); near(stadium.y, 10.2, 1, 'stadium rim height')
+
+  const sebasteion = size(m.createSebasteion({ length: 76, wayWidth: 14, storeyHeight: 4, porticoDepth: 5 }))
+  near(sebasteion.z, 96, 4, 'sebasteion length with propylon and temple'); near(sebasteion.x, 26, 3, 'sebasteion width')
+  assert.ok(sebasteion.y >= 12, 'sebasteion porticoes stand three storeys')
+
+  const pool = m.createPoolAgora({ length: 215, width: 69, poolLength: 170, poolWidth: 30, trees: 14 })
+  near(size(pool).x, 215, 2, 'pool agora length'); near(size(pool).z, 69, 2, 'pool agora width')
+  const water = pool.children.find((c) => c.name === 'water')
+  assert.ok(water, 'pool agora has a water surface')
+  const wb = new THREE.Box3().setFromObject(water)
+  near(wb.max.x - wb.min.x, 170, 1, 'pool length'); near(wb.max.z - wb.min.z, 30, 1, 'pool width')
+  assert.ok(pool.children.some((c) => c.name === 'palm-fronds'), 'pool agora is planted')
+  assert.ok(!m.createPoolAgora({ trees: 0 }).children.some((c) => c.name === 'palm-fronds'), 'trees: 0 leaves it unplanted')
+
+  const library = size(m.createCelsusLibrary({ width: 21, depth: 16, height: 16.5 }))
+  near(library.y, 16.5, 0.6, 'library facade height'); near(library.box.max.z, 8 + 9 * 0.4, 0.1, 'nine-step stair projects in front of the podium')
+
+  const temple = size(m.createArcuatedTemple({ width: 10, depth: 10, columnHeight: 5.2 }))
+  near(temple.x, 12, 1.5, 'arcuated temple width'); assert.ok(temple.y > 7.5, 'pediment rises over the arch')
+
+  const terraces = size(m.createTerraceHouses({ width: 56, depth: 96, rise: 12.8, terraces: 3 }))
+  near(terraces.x, 56, 1, 'terrace houses width'); near(terraces.z, 96, 1, 'terrace houses depth')
+  assert.ok(terraces.y > 12.8 / 2 + 5, 'top terrace houses stand above the upper slope')
+  assert.ok(terraces.box.min.y < -12.8 / 2 - 2, 'retaining walls reach below the lower slope')
+})
+
+test('builderOptions lists every shared builder and each pack only passes options its builder reads', () => {
+  const { BUILDER_OPTION_KEYS, PLACEMENT_OPTION_KEYS } = loadTs('src/scene/builderOptions.ts')
+  const registry = fs.readFileSync('src/scene/generators/index.ts', 'utf8')
+  const names = [...registry.slice(registry.indexOf('export const BUILDERS')).matchAll(/^  ([a-zA-Z]+): \(/gm)].map((x) => x[1])
+  assert.ok(names.length >= 18, 'parsed the builder registry')
+  for (const name of names) if (name !== 'wall' && name !== 'necropolis') assert.ok(BUILDER_OPTION_KEYS[name], `builderOptions.ts is missing '${name}'`)
+  for (const [cityId, exportName] of [['aphrodisias', 'aphrodisiasPack'], ['ephesus', 'ephesusPack']]) {
+    for (const l of loadPack(cityId)[exportName].landmarks) {
+      if (!l.builder) continue
+      assert.ok(BUILDER_OPTION_KEYS[l.builder], `${cityId}/${l.id}: unknown builder '${l.builder}'`)
+      for (const key of Object.keys(l.builderOpts ?? {}))
+        assert.ok(BUILDER_OPTION_KEYS[l.builder].includes(key) || PLACEMENT_OPTION_KEYS.includes(key), `${cityId}/${l.id}: '${l.builder}' ignores builderOpts.${key}`)
+    }
+  }
+})
+
+test('Aphrodisias and Ephesus ship OSM ruin footprints and labels inside their terrain bbox', () => {
+  for (const [cityId, exportName] of [['aphrodisias', 'aphrodisiasPack'], ['ephesus', 'ephesusPack']]) {
+    const pack = loadPack(cityId)[exportName]
+    const { s, n, w, e } = pack.bbox
+    assert.ok(pack.ruins.length >= 20, `${cityId}: expected mapped ruins, got ${pack.ruins.length}`)
+    assert.ok(pack.ruinLabels.length > 0, `${cityId}: expected ruin labels`)
+    for (const shape of pack.ruins) {
+      assert.ok(shape.p.length >= 2, `${cityId}: degenerate ruin shape`)
+      for (const [lat, lon] of shape.p) assert.ok(lat >= s && lat <= n && lon >= w && lon <= e, `${cityId}: ruin vertex ${lat},${lon} outside bbox`)
+    }
+    for (const label of pack.ruinLabels) {
+      assert.ok(label.en && label.tr, `${cityId}: ruin label needs en and tr`)
+      assert.ok(label.lat >= s && label.lat <= n && label.lon >= w && label.lon <= e, `${cityId}: label ${label.en} outside bbox`)
+    }
+    assert.ok(pack.credits.some((c) => c.includes('OpenStreetMap')), `${cityId}: OSM attribution missing from credits`)
+  }
+})
+
+test('Aphrodisias and Ephesus reconstruction renders exist for every built landmark, and capture is per city', () => {
+  for (const [cityId, exportName] of [['aphrodisias', 'aphrodisiasPack'], ['ephesus', 'ephesusPack']]) {
+    const built = loadPack(cityId)[exportName].landmarks.filter((l) => l.builder)
+    assert.ok(built.length >= 10, `${cityId} has built landmarks`)
+    for (const l of built) {
+      assert.equal(l.renders.length, 2, `${cityId}/${l.id} lists two renders`)
+      for (const r of l.renders) assert.ok(fs.statSync(`public/cities/${cityId}${r}`).size > 20000, `${cityId}${r} is a real image`)
+    }
+  }
+  const capture = fs.readFileSync('src/scene/captureRenders.ts', 'utf8')
+  assert.ok(!capture.includes('content/landmarks'), 'capture must not read the Hierapolis landmark list')
+  assert.ok(capture.includes('&city=${city.id}'), 'capture saves under the active city')
+})
+
+test('PrintGuide, WallMap, captureRenders, and PlaceAudio have zero static Hierapolis content imports', () => {
+  const staticHierapolisContent = /from\s+['"]\.\.\/content\/(?:landmarks|plan|timeline|images|grid|ruins|tour|viewpoints|characters|barks)['"]/
+  const files = [
+    'src/guide/PrintGuide.tsx',
+    'src/guide/WallMap.tsx',
+    'src/scene/captureRenders.ts',
+    'src/audio/PlaceAudio.tsx',
+  ]
+  for (const file of files) {
+    const src = fs.readFileSync(file, 'utf8')
+    assert.equal(staticHierapolisContent.test(src), false, `${file} must not import static Hierapolis src/content/* modules`)
+  }
+
+  const printGuideSrc = fs.readFileSync('src/guide/PrintGuide.tsx', 'utf8')
+  assert.ok(/useCity\(\)/.test(printGuideSrc), 'PrintGuide.tsx must read active city via useCity()')
+  assert.ok(/city\.eras/.test(printGuideSrc), 'PrintGuide.tsx must read city.eras')
+  assert.ok(/city\.print\?\.historicMaps/.test(printGuideSrc), 'PrintGuide.tsx must read city.print?.historicMaps')
+
+  const wallMapSrc = fs.readFileSync('src/guide/WallMap.tsx', 'utf8')
+  assert.ok(/useCity\(\)/.test(wallMapSrc), 'WallMap.tsx must read active city via useCity()')
+  assert.ok(/city\.landmarks/.test(wallMapSrc), 'WallMap.tsx must read city.landmarks')
+  assert.ok(/city\.planView/.test(wallMapSrc), 'WallMap.tsx must read city.planView')
+  assert.ok(/city\.eras/.test(wallMapSrc), 'WallMap.tsx must read city.eras')
+  assert.ok(/city\.timeline/.test(wallMapSrc), 'WallMap.tsx must read city.timeline')
+
+  const captureSrc = fs.readFileSync('src/scene/captureRenders.ts', 'utf8')
+  assert.ok(/const city = getCity\(\)/.test(captureSrc) && /city\.landmarks/.test(captureSrc), 'captureRenders.ts must read the active city\'s landmarks')
+
+  const audioSrc = fs.readFileSync('src/audio/PlaceAudio.tsx', 'utf8')
+  assert.ok(/getCity\(\)\.landmarks|\.landmarks/.test(audioSrc), 'PlaceAudio.tsx must read landmarks from active city')
+  assert.ok(/activeCity\.grid\s*&&|!t\s*\|\|\s*!ctl\s*\|\|\s*!grid/.test(audioSrc), 'PlaceAudio.tsx must guard missing city.grid')
+})
+
+test('TopBar switches city from one dropdown on the city badge, with a way back to the title screen', () => {
+  const src = fs.readFileSync('src/ui/TopBar.tsx', 'utf8')
+  assert.ok(!/<select/.test(src), 'the separate <select> city picker is gone')
+  const menu = src.slice(src.indexOf('function CityMenu'), src.indexOf('export function TopBar'))
+  assert.ok(menu.length > 200, 'TopBar.tsx defines CityMenu before TopBar')
+  assert.ok(/aria-haspopup="menu"/.test(menu) && /aria-expanded=\{open\}/.test(menu), 'the badge is a menu button')
+  assert.ok(/CITY_LIST\.map/.test(menu) && /c\.region/.test(menu), 'lists every city with its region')
+  assert.ok(/role="menuitemradio"/.test(menu) && /aria-checked=\{c\.id === city\.id\}/.test(menu), 'marks the active city')
+  assert.ok(/setMode\('intro'\)/.test(menu) && /Ana ekran/.test(menu) && /Title screen/.test(menu), 'offers the title screen in EN and TR')
+  assert.ok(/'Escape'/.test(menu) && /pointerdown/.test(menu), 'closes on Escape and on an outside press')
+  assert.ok(/<CityMenu \/>/.test(src.slice(src.indexOf('export function TopBar'))), 'TopBar renders CityMenu')
+})

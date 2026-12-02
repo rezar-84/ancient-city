@@ -1,0 +1,4 @@
+# Nuhut: the deploy ledger is append-only
+sdlc-docs/project/deploys.jsonl merge=union
+# Nuhut: field-level merge of work item shards (sdlc.py merge-shard)
+sdlc-docs/project/items/*.json merge=nuhut-shard

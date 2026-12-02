@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How We Built Hierapolis</title>
+<style>
+  @page { size: 210mm 297mm; margin: 16mm 18mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 9.8pt/1.5 Georgia, "DejaVu Serif", serif; color: #2b2118; background: #fff; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12mm;
+          border-bottom: 2.5pt solid #6b3a1f; padding-bottom: 7pt; }
+  .head img { height: 16mm; }
+  h1 { font-size: 22pt; margin: 0 0 2pt; color: #6b3a1f; }
+  .sub { font-size: 11pt; font-style: italic; color: #6d5a48; margin: 0; }
+  h2 { font: 600 10.5pt/1.2 "Helvetica Neue", Arial, sans-serif; text-transform: uppercase; letter-spacing: 1pt;
+       color: #8a4b24; border-bottom: 1pt solid #d9c3a5; padding-bottom: 3pt; margin: 12pt 0 6pt; }
+  .author { background: #f7efe3; border-left: 3pt solid #b8733d; padding: 6pt 10pt; margin: 10pt 0 10pt;
+            font: 9.2pt/1.55 "Helvetica Neue", Arial, sans-serif; }
+  .author b { color: #6b3a1f; }
+  p { margin: 0 0 7pt; }
+  ol { list-style: none; counter-reset: s; margin: 4pt 0 0; padding: 0; }
+  ol > li { counter-increment: s; position: relative; padding-left: 27pt; margin-bottom: 8pt; }
+  ol > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 18pt; height: 18pt; border-radius: 50%;
+               background: #8a4b24; color: #fff; font: 600 9.5pt/18pt "Helvetica Neue", Arial, sans-serif; text-align: center; }
+  ol > li > b { display: block; font: 600 10.5pt/1.3 "Helvetica Neue", Arial, sans-serif; color: #6b3a1f; margin-bottom: 1pt; }
+  .tech { display: block; margin-top: 2pt; font: 8.4pt/1.45 "Helvetica Neue", Arial, sans-serif; color: #5b4a3b; }
+  .tech::before { content: "Tech: "; font-weight: 600; color: #8a4b24; }
+  code { font: 8.2pt "DejaVu Sans Mono", Menlo, monospace; background: #f3eadc; padding: 0 2pt; border-radius: 2pt; }
+  table { width: 100%; border-collapse: collapse; font: 8.6pt/1.4 "Helvetica Neue", Arial, sans-serif; }
+  td, th { padding: 3pt 6pt; vertical-align: top; text-align: left; border-bottom: .6pt solid #e6d8c4; }
+  th { color: #8a4b24; font-weight: 600; }
+  td:first-child { font-weight: 600; width: 24%; color: #4a3626; }
+  .flow { display: flex; gap: 0; margin: 4pt 0 6pt; font: 8.2pt/1.3 "Helvetica Neue", Arial, sans-serif; }
+  .flow div { flex: 1; background: #f7efe3; border: .8pt solid #d9c3a5; padding: 5pt; text-align: center; }
+  .flow span { align-self: center; padding: 0 3pt; color: #b8733d; font-weight: bold; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6pt; margin: 4pt 0 6pt; }
+  .stats div { border: .8pt solid #d9c3a5; padding: 5pt; text-align: center; font: 7.8pt/1.3 "Helvetica Neue", Arial, sans-serif; color: #6d5a48; }
+  .stats b { display: block; font: 600 13pt/1.2 Georgia, serif; color: #6b3a1f; }
+  ul { margin: 0 0 6pt; padding-left: 13pt; font: 8.8pt/1.5 "Helvetica Neue", Arial, sans-serif; }
+  li { margin-bottom: 2pt; }
+  .pb { break-before: page; }
+  .foot { margin-top: 10pt; padding-top: 5pt; border-top: .8pt solid #d9c3a5; font: 7.8pt/1.4 "Helvetica Neue", Arial, sans-serif; color: #7d6a58; }
+</style>
+</head>
+<body>
+
+<div class="head">
+  <div>
+    <h1>How we built Hierapolis</h1>
+    <p class="sub">An overview of how the ancient city was rebuilt in 3D for the web</p>
+  </div>
+  <img src="../../public/brand/yasar-university.svg" alt="Yaşar University">
+</div>
+
+<div class="author">
+  <b>Ferial Ara</b> · Master’s programme, Yaşar University, İzmir · Fall 2026<br>
+  <b>Hierapolis Reborn</b> · https://ar.ferially.com · English / Türkçe
+</div>
+
+<p>The city was not modelled by hand. We gathered real data about the site, then wrote code that builds every street and monument at its true size and position. The finished city runs in an ordinary web browser.</p>
+
+<ol>
+  <li><b>Research the site</b>Monument positions and outlines came from OpenStreetMap’s archaeological mapping of Hierapolis, checked against published site plans and the surveys of Laborde (1838) and Humann (1887). Dates and history came from UNESCO, the Italian Archaeological Mission and F. D’Andria’s publications.
+    <span class="tech">Footprints are stored as latitude/longitude and converted to local metres around a fixed origin (37.925° N, 29.124° E), so 1 unit in the scene = 1 metre on the ground.</span></li>
+  <li><b>Lay down the ground</b>Real elevation data gives the plateau, the travertine terraces and the valley their true shape.
+    <span class="tech">A Python script (<code>bake_terrain.py</code>) samples AWS Terrain Tiles (SRTM) into a 256 × 256 height grid over 3.3 × 3.3 km (about 13 m spacing, 197–764 m altitude), saved as a small binary file with satellite imagery draped on top. A second texture is repainted to look like the ancient landscape.</span></li>
+  <li><b>Generate the buildings</b>Each type of building has a small program that assembles it from walls, columns, steps and roofs using real dimensions: theatre, Frontinus and Byzantine gates, colonnaded street, agora, temple, Martyrium of St Philip, baths, nymphaeum, church, latrine, walls and necropolis.
+    <span class="tech">Generators are TypeScript functions that return three.js groups. Parts are merged into one mesh per material and snapped to the terrain. The rest of the city is a street grid running about 30° east of south, with every block filled by seeded-random courtyard houses, so the city looks the same on every visit.</span></li>
+  <li><b>Bring it to life</b>Lighting matches the real afternoon sun from the west. Townspeople, carts and animals fill the streets, and visitors can walk the city as one of six characters from three eras.
+    <span class="tech">Rigged GLB characters share one animation file. Nearby people are fully animated; distant ones are cheap instanced figures (level of detail). Walking uses custom collision (a spatial grid of house walls plus three-mesh-bvh raycasts) with jumping, rolling and swimming.</span></li>
+  <li><b>Add voice and sound</b>Narration, character voices, music and ambient sound were generated with ElevenLabs.
+    <span class="tech">Scripts (<code>tts_elevenlabs.ts</code>, <code>music_elevenlabs.ts</code>, <code>sfx_elevenlabs.ts</code>) render MP3s ahead of time: the tour in English and Turkish, townspeople in Koine Greek, officials in Latin. The Web Audio API mixes them and changes the soundscape by place.</span></li>
+  <li><b>Show then and now</b>A timeline adds and removes buildings by period, and a switch fades the reconstruction into the real site today.
+    <span class="tech">Each monument carries dates in its data, filtered by the timeline slider. “Today” streams Google Photorealistic 3D Tiles through <code>3d-tiles-renderer</code>.</span></li>
+</ol>
+
+<h2 class="pb">How the pieces connect</h2>
+<div class="flow">
+  <div><b>Data</b><br>OSM footprints, SRTM terrain, sources</div><span>→</span>
+  <div><b>Build scripts</b><br>terrain, textures, audio, models</div><span>→</span>
+  <div><b>Generators</b><br>monuments and houses in code</div><span>→</span>
+  <div><b>React Three Fiber</b><br>scene, camera, walk, UI</div><span>→</span>
+  <div><b>Static site</b><br>nginx in Docker</div>
+</div>
+
+<h2>Technology stack</h2>
+<table>
+  <tr><th>Layer</th><th>What we used and why</th></tr>
+  <tr><td>App</td><td>React 19 + TypeScript, built with Vite 6. Produces static files that can be hosted anywhere. App state lives in a small Zustand store.</td></tr>
+  <tr><td>3D</td><td>three.js through React Three Fiber and drei. Post-processing (N8AO ambient occlusion, SMAA, tone mapping) on desktop.</td></tr>
+  <tr><td>Animation</td><td>GSAP timelines for tour and card camera flights; three.js animation mixer for characters.</td></tr>
+  <tr><td>Collision</td><td>three-mesh-bvh for fast raycasts against buildings and terrain.</td></tr>
+  <tr><td>Today view</td><td>Google Photorealistic 3D Tiles via 3d-tiles-renderer, with satellite imagery as a fallback.</td></tr>
+  <tr><td>Languages</td><td>i18next; every text, subtitle and narration exists in English and Turkish.</td></tr>
+  <tr><td>Augmented reality</td><td>Google model-viewer with GLB and USDZ exports of the theatre (Android and iPhone).</td></tr>
+  <tr><td>Print</td><td>The A4 guide, A3/A2 posters and A2 wall map are web pages with print styles, using exact millimetre page sizes.</td></tr>
+  <tr><td>Offline</td><td>A service worker caches terrain, models, textures and audio after the first visit.</td></tr>
+  <tr><td>Hosting</td><td>Docker image with nginx, deployed on Dokploy over HTTPS.</td></tr>
+</table>
+
+<h2>Keeping it fast</h2>
+<ul>
+  <li><b>One material per surface type</b> and merged geometry, so the GPU gets few draw calls.</li>
+  <li><b>Instancing</b> for columns, houses, trees, paving and far-away people.</li>
+  <li><b>Adaptive quality:</b> resolution capped at 1.75× and lowered automatically, effects switched off when the frame rate drops, a lighter tier on phones.</li>
+  <li><b>One shadow-casting sun</b> and lazy loading of images and audio.</li>
+</ul>
+<div class="stats">
+  <div><b>≈ 344</b>draw calls on the Roman walking route</div>
+  <div><b>≈ 1.1 M</b>triangles in view</div>
+  <div><b>≈ 11.6 MB</b>first download</div>
+  <div><b>≥ 50 fps</b>target on a MacBook Air M2</div>
+</div>
+
+<h2>How it was made</h2>
+<ul>
+  <li><b>Claude Code:</b> architecture, integration, research and fact-checking, narration scripts and bilingual text.</li>
+  <li><b>OpenAI Codex CLI:</b> first versions of the building generators, tuned by hand afterwards.</li>
+  <li><b>ElevenLabs:</b> narration, voices, music and sound effects.</li>
+  <li><b>Checks:</b> TypeScript strict mode, ESLint, and automated tests for walking physics, collisions and content.</li>
+</ul>
+
+<div class="foot">
+  Hierapolis Reborn · Ferial Ara · Master’s programme, Yaşar University, İzmir · Fall 2026 · https://ar.ferially.com<br>
+  Map data © OpenStreetMap contributors. Elevation: AWS Terrain Tiles (SRTM).
+</div>
+
+</body>
+</html>

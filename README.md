@@ -64,7 +64,7 @@ Run the scripts from the project root. Python scripts run as `python3 -I`, TypeS
 | Script | Output |
 |---|---|
 | `scripts/bake_terrain.py` | `public/terrain/`: AWS Terrarium heights and Esri imagery |
-| `scripts/build_ruins.py` | `src/content/ruins.ts`, from OpenStreetMap archaeological mapping |
+| `scripts/build_ruins.py --config cities/<id>/city.config.json` | the city's ruins module (`src/content/ruins.ts`, `src/cities/<id>/ruins.ts`), from OpenStreetMap archaeological mapping in `research/geo/` |
 | `scripts/bake_runtime_textures.ts`, `scripts/bake_ancient_texture.py` | Material and terrain textures |
 | `scripts/ar/theatre_ar.ts` | `public/models/theatre.glb` and `.usdz` for AR |
 | `scripts/tts_elevenlabs.ts [--only=id,…] [--force]` | Landmark and tour narration in `public/audio/{en,tr}`, and `src/content/audio.ts` |

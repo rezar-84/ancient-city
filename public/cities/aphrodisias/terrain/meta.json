@@ -1,0 +1,36 @@
+{
+  "bbox": {
+    "s": 37.698,
+    "n": 37.72,
+    "w": 28.712,
+    "e": 28.736
+  },
+  "lat0": 37.709,
+  "lon0": 28.724,
+  "grid": 256,
+  "widthM": 2113.6394250599888,
+  "depthM": 2432.62799999983,
+  "minH": 500.172119140625,
+  "maxH": 650.9439697265625,
+  "mPerDegLon": 88068.30937749619,
+  "mPerDegLat": 110574,
+  "credits": "Elevation: AWS Terrain Tiles (Mapzen/SRTM); Imagery: Esri World Imagery",
+  "levelled": [
+    {
+      "name": "South Agora",
+      "lat": 37.70788,
+      "lon": 28.72402,
+      "length": 222,
+      "width": 72,
+      "bearing": 85
+    },
+    {
+      "name": "Stadium",
+      "lat": 37.71265,
+      "lon": 28.72208,
+      "length": 272,
+      "width": 64,
+      "bearing": 91
+    }
+  ]
+}

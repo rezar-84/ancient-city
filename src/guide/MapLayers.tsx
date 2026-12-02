@@ -1,8 +1,6 @@
 import { useId } from 'react'
-import { LANDMARKS } from '../content/landmarks'
-import { PLAN } from '../content/plan'
-import { RUINS, RUIN_LABELS } from '../content/ruins'
-import { TOUR } from '../content/tour'
+import { useCity } from '../cities/active'
+import { cityAsset } from '../cities/types'
 import { gridLines } from './PlanSVG'
 import { markerColor, pathOf, standing, type LL, type Projector } from './mapData'
 import type { Lang } from '../store'
@@ -39,8 +37,6 @@ export const PALETTE = {
   },
 }
 
-const IMG_BOX = { s: 37.91, n: 37.94, w: 29.105, e: 29.143 } // terrain/meta.json bbox, covered by the satellite images and the relief
-
 const dms = (deg: number) => {
   const d = Math.floor(deg), mf = (deg - d) * 60, m = Math.floor(mf), s = Math.round((mf - m) * 60)
   return s === 60 ? `${d}°${m + 1}′00″` : `${d}°${String(m).padStart(2, '0')}′${String(s).padStart(2, '0')}″`
@@ -65,6 +61,13 @@ export interface MapProps {
 
 /** Every data layer of the wall map, drawn in poster millimetres and clipped to the map frame. */
 export function MapLayers({ proj, layers, theme, lang, underlay = 'today', year, highlight, relief, contours, s = 1, transparent = false }: MapProps) {
+  const city = useCity()
+  const LANDMARKS = city.landmarks
+  const PLAN = city.plan
+  const RUINS = city.ruins
+  const RUIN_LABELS = city.ruinLabels
+  const TOUR = city.tour
+  const IMG_BOX = city.bbox
   const uid = useId().replace(/:/g, '')
   const C = PALETTE[theme]
   const on = (id: LayerId) => layers.has(id)
@@ -89,7 +92,7 @@ export function MapLayers({ proj, layers, theme, lang, underlay = 'today', year,
       </defs>
       <g clipPath={`url(#frame-${uid})`}>
         {!transparent && <rect x={rect.x} y={rect.y} width={rect.w} height={rect.h} fill={C.map} />}
-        {on('underlay') && <image href={underlay === 'ancient' ? '/terrain/sat_ancient.jpg' : '/terrain/sat.jpg'} {...imgAttrs} filter={`url(#${theme === 'night' ? 'dim' : 'sepia'}-${uid})`} opacity={theme === 'night' ? 0.9 : 0.62} />}
+        {on('underlay') && <image href={cityAsset(city, underlay === 'ancient' ? '/terrain/sat_ancient.jpg' : '/terrain/sat.jpg')} {...imgAttrs} filter={`url(#${theme === 'night' ? 'dim' : 'sepia'}-${uid})`} opacity={theme === 'night' ? 0.9 : 0.62} />}
         {on('relief') && relief && <image href={relief} {...imgAttrs} opacity={on('underlay') ? 0.55 : 0.9} />}
         {on('contours') && contours && (
           <g fill="none" strokeLinecap="round">

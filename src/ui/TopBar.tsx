@@ -1,19 +1,26 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
-import { useApp } from '../store'
+import { useApp, type Lang } from '../store'
 import { useT } from '../i18n'
+import { useCity } from '../cities/active'
+import { CITY_LIST } from '../cities/registry'
+import { cityHash } from '../cities/routing'
+import { pickL10n } from '../content/types'
 import { getVolume, onAmbientChange, setVolume } from './ambient'
 import type { Layer } from '../audio/engine'
 import { TimeOfDayButton, TimeOfDayPanel } from './TimeOfDay'
+import { GeoLocateButton, OfflineCacheButton } from './GeoLocate'
 
 /** `touch` gives each option a 44px hit target (walk HUD, character select on phones). */
 export function LangSwitch({ touch = false }: { touch?: boolean }) {
+  const city = useCity()
   const lang = useApp((s) => s.lang)
   const size = touch ? ' min-h-11 min-w-11 px-3' : ' px-3 py-1'
+  const langs = city.languages.length ? city.languages : ['en', 'tr']
   return (
     <div className="glass flex rounded-full p-1 text-xs" role="group" aria-label={lang === 'en' ? 'Language' : 'Dil'}>
-      {(['en', 'tr'] as const).map((l) => (
-        <button key={l} aria-pressed={lang === l} className={(lang === l ? 'btn-active' : 'btn-ghost') + size} onClick={() => useApp.getState().setLang(l)}>
+      {langs.map((l) => (
+        <button key={l} aria-pressed={lang === l} className={(lang === l ? 'btn-active' : 'btn-ghost') + size} onClick={() => useApp.getState().setLang(l as Lang)}>
           {l.toUpperCase()}
         </button>
       ))}
@@ -23,13 +30,16 @@ export function LangSwitch({ touch = false }: { touch?: boolean }) {
 
 function ModeTabs({ compact = false }: { compact?: boolean }) {
   const t = useT()
+  const city = useCity()
   const mode = useApp((s) => s.mode)
   const set = useApp.getState()
   const tabs: Array<{ id: 'explore' | 'plan' | 'tour' | 'choose'; icon: string; label: string; go: () => void }> = [
     { id: 'explore', icon: '◭', label: t('map3d'), go: () => set.setMode('explore') },
     { id: 'plan', icon: '▦', label: t('plan'), go: () => { set.setEra('ancient'); set.setMode('plan') } },
     { id: 'tour', icon: '▶', label: t('tour'), go: () => { set.select(null); set.setMode('tour'); set.setTour(0, true) } },
-    { id: 'choose', icon: '⚑', label: t('walk'), go: () => { set.select(null); set.setMode('choose') } },
+    ...(city.capabilities.walk
+      ? [{ id: 'choose' as const, icon: '⚑', label: t('walk'), go: () => { set.select(null); set.setMode('choose') } }]
+      : []),
   ]
   if (compact) return (
     <>
@@ -64,7 +74,9 @@ function EraSwitch() {
 
 function GridToggle() {
   const t = useT()
+  const city = useCity()
   const showGrid = useApp((s) => s.showGrid)
+  if (!city.grid) return null
   return (
     <button
       className={'glass inline-flex min-h-11 items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ' + (showGrid ? 'border-gold bg-gold/80 text-ink' : 'border-white/30 text-travertine hover:border-gold')}
@@ -79,21 +91,81 @@ function GridToggle() {
   )
 }
 
+/** The city badge: one button that opens the list of cities and the way back to the title screen. */
+function CityMenu() {
+  const city = useCity()
+  const lang = useApp((s) => s.lang)
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onPress = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); button.current?.focus() } }
+    document.addEventListener('pointerdown', onPress)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('pointerdown', onPress); document.removeEventListener('keydown', onKey) }
+  }, [open])
+  const tr = lang === 'tr'
+  const item = 'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold'
+  return (
+    <div ref={root} className="relative">
+      <button
+        ref={button}
+        className="glass flex items-center gap-2 rounded-full py-1 pl-1.5 pr-3 sm:gap-3 sm:py-1.5 sm:pl-2 sm:pr-4"
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="menu" aria-expanded={open} aria-label={tr ? 'Kent menüsü' : 'City menu'}
+      >
+        <img src="/favicon.svg" alt="" className="h-7 w-7 sm:h-8 sm:w-8" />
+        <span className="font-display text-sm tracking-[0.15em] sm:text-lg">{pickL10n(city.name, lang).toUpperCase()}</span>
+        <span aria-hidden className={'text-xs text-travertine/70 transition-transform ' + (open ? 'rotate-180' : '')}>▾</span>
+      </button>
+      {open && (
+        <div role="menu" className="glass absolute left-0 top-full z-40 mt-2 w-[min(86vw,300px)] rounded-2xl p-2 text-sm">
+          {CITY_LIST.map((c) => (
+            <button
+              key={c.id} role="menuitemradio" aria-checked={c.id === city.id} className={item}
+              onClick={() => { setOpen(false); if (c.id !== city.id) window.location.hash = cityHash(c.id) }}
+            >
+              <span aria-hidden className="w-4 shrink-0 text-center text-gold">{c.id === city.id ? '✓' : ''}</span>
+              <span className="min-w-0">
+                <span className="block font-display tracking-[0.12em]">{pickL10n(c.name, lang)}</span>
+                <span className="block truncate text-[11px] text-travertine/60">{pickL10n(c.region, lang)}</span>
+              </span>
+            </button>
+          ))}
+          <div className="mt-1 border-t border-white/10 pt-1">
+            <button
+              role="menuitem" className={item}
+              onClick={() => { setOpen(false); const set = useApp.getState(); set.select(null); set.setMode('intro') }}
+            >
+              <span aria-hidden className="w-4 shrink-0 text-center text-travertine/70">⌂</span>
+              <span>{tr ? 'Ana ekran' : 'Title screen'}</span>
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function TopBar() {
   const t = useT()
+  const city = useCity()
   const mode = useApp((s) => s.mode)
   const lang = useApp((s) => s.lang)
   const [qr, setQr] = useState(false)
   const [more, setMore] = useState(false)
   if (mode === 'intro' || mode === 'walk' || mode === 'choose') return null
-  const set = useApp.getState()
+  const guideHref = cityHash(city.id, 'guide')
+  const wallmapHref = cityHash(city.id, 'wallmap')
+  const posterHref = cityHash(city.id, 'poster')
   return (
     <>
       <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-2 p-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] sm:gap-3 sm:p-4">
-        <button className="pointer-events-auto glass flex items-center gap-2 rounded-full py-1 pl-1.5 pr-3 sm:gap-3 sm:py-1.5 sm:pl-2 sm:pr-4" onClick={() => { set.select(null); set.setMode('intro') }}>
-          <img src="/favicon.svg" alt="" className="h-7 w-7 sm:h-8 sm:w-8" />
-          <span className="font-display text-sm tracking-[0.15em] sm:text-lg">HIERAPOLIS</span>
-        </button>
+        <div className="pointer-events-auto flex items-center gap-1.5">
+          <CityMenu />
+        </div>
 
         <nav className="pointer-events-auto glass mx-auto hidden rounded-full p-1 sm:flex"><ModeTabs /></nav>
 
@@ -104,9 +176,13 @@ export function TopBar() {
             <LangSwitch />
           </div>
           <div className="hidden sm:block"><TimeOfDayButton /></div>
+          <div className="hidden lg:flex lg:items-center lg:gap-1.5">
+            <GeoLocateButton />
+            <OfflineCacheButton />
+          </div>
           <SoundMenu />
-          <a className="glass btn-ghost hidden sm:inline-flex" href="#/guide" target="_blank" rel="noreferrer" title={t('guide')}>⎙</a>
-          <a className="glass btn-ghost hidden sm:inline-flex" href="#/wallmap" target="_blank" rel="noreferrer" title={lang === 'en' ? 'A2 wall map' : 'A2 duvar haritası'}>◫</a>
+          <a className="glass btn-ghost hidden sm:inline-flex" href={guideHref} target="_blank" rel="noreferrer" title={t('guide')}>⎙</a>
+          <a className="glass btn-ghost hidden sm:inline-flex" href={wallmapHref} target="_blank" rel="noreferrer" title={lang === 'en' ? 'A2 wall map' : 'A2 duvar haritası'}>◫</a>
           <button className="glass btn-ghost hidden sm:inline-flex" onClick={() => setQr((q) => !q)} title={t('scanToOpen')}>▦</button>
           <button className="glass btn-ghost h-9 w-9 justify-center p-0 text-lg sm:hidden" onClick={() => setMore((m) => !m)} aria-expanded={more} aria-label="menu">⋯</button>
         </div>
@@ -132,10 +208,14 @@ export function TopBar() {
               {mode !== 'plan' && <div className="flex items-center justify-between"><span className="text-travertine/70">{lang === 'en' ? 'View' : 'Görünüm'}</span><EraSwitch /></div>}
               <div className="flex items-center justify-between"><span className="text-travertine/70">{lang === 'en' ? 'Language' : 'Dil'}</span><LangSwitch /></div>
               {mode !== 'plan' && <div className="border-t border-white/10 pt-3"><TimeOfDayPanel /></div>}
+              <div className="grid grid-cols-2 gap-2 border-t border-white/10 pt-3">
+                <GeoLocateButton compact />
+                <OfflineCacheButton compact />
+              </div>
               <div className="flex gap-2 border-t border-white/10 pt-3">
-                <a className="btn-ghost flex-1 justify-center rounded-xl border border-white/15" href="#/guide">⎙ {t('guide')}</a>
-                <a className="btn-ghost flex-1 justify-center rounded-xl border border-white/15" href="#/poster">▭ {lang === 'en' ? 'Posters' : 'Posterler'}</a>
-                <a className="btn-ghost flex-1 justify-center rounded-xl border border-white/15" href="#/wallmap">▦ {lang === 'en' ? 'Wall map' : 'Duvar haritası'}</a>
+                <a className="btn-ghost flex-1 justify-center rounded-xl border border-white/15" href={guideHref}>⎙ {t('guide')}</a>
+                <a className="btn-ghost flex-1 justify-center rounded-xl border border-white/15" href={posterHref}>▭ {lang === 'en' ? 'Posters' : 'Posterler'}</a>
+                <a className="btn-ghost flex-1 justify-center rounded-xl border border-white/15" href={wallmapHref}>▦ {lang === 'en' ? 'Wall map' : 'Duvar haritası'}</a>
               </div>
             </div>
           </div>

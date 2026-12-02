@@ -8,6 +8,8 @@
  * plus a master gain. Narration (HTMLAudio) is separate and ducks the layers.
  */
 import { VOICES, type VoiceLine } from '../content/soundscapes'
+import { getCity } from '../cities/active'
+import { cityAsset } from '../cities/types'
 
 export type Layer = 'music' | 'ambience' | 'places' | 'voices' | 'ui'
 export const LAYERS: Layer[] = ['music', 'ambience', 'places', 'voices', 'ui']
@@ -156,7 +158,7 @@ export function musicAvailable(id: string): boolean | null {
   const known = trackOk.get(id)
   if (known !== undefined) return known
   trackOk.set(id, null)
-  fetch(`/audio/music/${id}.mp3`, { method: 'HEAD' })
+  fetch(cityAsset(getCity(), `/audio/music/${id}.mp3`), { method: 'HEAD' })
     .then((r) => trackOk.set(id, r.ok && !(r.headers.get('content-type') ?? '').includes('text/html')))
     .catch(() => trackOk.set(id, false))
   return null
@@ -178,7 +180,7 @@ export function setMusic(id: string | null, fade = 3) {
   if (!id) return
   let tr = tracks.get(id)
   if (!tr) {
-    const el = new Audio(`/audio/music/${id}.mp3`); el.loop = true; el.preload = 'auto'; el.dataset.id = id
+    const el = new Audio(cityAsset(getCity(), `/audio/music/${id}.mp3`)); el.loop = true; el.preload = 'auto'; el.dataset.id = id
     trackMediaElement(el)
     const src = ctx.createMediaElementSource(el)
     const gain = ctx.createGain(); gain.gain.value = 0
@@ -207,7 +209,7 @@ export async function playVoice(id: string) {
   if (!v || !ensureAudio() || settings.voices <= 0) return
   stopVoice()
   const gen = voiceGen
-  const buf = await load(`/audio/voices/${id}.mp3`)
+  const buf = await load(cityAsset(getCity(), `/audio/voices/${id}.mp3`))
   if (!buf || !ctx || gen !== voiceGen) return
   const src = ctx.createBufferSource(); src.buffer = buf
   const dry = ctx.createGain(); dry.gain.value = 0.8

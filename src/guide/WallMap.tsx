@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useApp, type Lang } from '../store'
+import { getCity, useCity } from '../cities/active'
+import { cityHash } from '../cities/routing'
+import { cityAsset } from '../cities/types'
 import { formatYear, useT } from '../i18n'
-import { LANDMARKS } from '../content/landmarks'
-import { PLAN_VIEW } from '../content/plan'
-import { ERAS, TIMELINE } from '../content/timeline'
 import { LangSwitch } from '../ui/TopBar'
-import type { Landmark } from '../content/types'
+import { pickL10n, type Landmark } from '../content/types'
 import { LAYERS, MapFurniture, MapLayers, PALETTE, type LayerId, type Theme, type Underlay } from './MapLayers'
 import { NATURE, PHRYGIAN, contourPaths, eraOf, hillshadeURL, lead, loadTerrainGrid, makeProjector, markerColor, shortLabel, standing, timeX, type Rect, type TerrainGrid } from './mapData'
 import { WallMapBack } from './WallMapBack'
@@ -16,10 +16,6 @@ import './print.css'
 type Orient = 'portrait' | 'landscape'
 type Mode = 'poster' | 'sheets'
 const tr = (lang: Lang, en: string, t: string) => (lang === 'en' ? en : t)
-
-const BOUNDS = { s: PLAN_VIEW.s, n: PLAN_VIEW.n, w: PLAN_VIEW.w, e: PLAN_VIEW.e }
-/** satellite and terrain coverage (terrain/meta.json): the frame is kept inside it */
-const IMAGERY = { s: 37.91, n: 37.94, w: 29.105, e: 29.143 }
 
 interface Layout {
   W: number; H: number
@@ -56,25 +52,26 @@ const PHASES: Array<{ year: number; en: string; tr: string }> = [
   { year: 1300, en: 'Seljuk-era town, smaller and fortified; abandoned after a 14th-century earthquake (1334 or 1354).', tr: 'Selçuklu dönemi kenti, küçülmüş ve tahkimli; 14. yüzyıl depreminden (1334 ya da 1354) sonra terk edilir.' },
 ]
 
-const HISTORIC = [
-  { src: '/img/plan_1.jpg', en: 'Léon de Laborde, plan of 1838', tr: 'Léon de Laborde, 1838 planı' },
-  { src: '/img/plan_7.jpg', en: 'Carl Humann, survey of 1887', tr: 'Carl Humann, 1887 araştırması' },
-]
-
 const DEFAULT_LAYERS: LayerId[] = ['underlay', 'relief', 'contours', 'zones', 'ruins', 'walls', 'streets', 'tour', 'monuments', 'labels', 'graticule']
 
-const cardImage = (l: Landmark) => l.renders?.[0] ?? l.paintings?.[0] ?? l.images.find((im) => im.kind !== 'archive')?.src ?? l.images[0]?.src
+const cardImage = (l: Landmark) => {
+  const raw = l.renders?.[0] ?? l.paintings?.[0] ?? l.images.find((im) => im.kind !== 'archive')?.src ?? l.images[0]?.src
+  return raw ? cityAsset(getCity(), raw) : undefined
+}
 
 /** Callouts around the map: west half on the left, east half on the right, each column in north-to-south order. */
-function placeCards(L: Layout, proj: ReturnType<typeof makeProjector>) {
-  const pts = LANDMARKS.map((l, i) => ({ l, i, pt: proj.p(l.lat, l.lon) }))
+function placeCards(L: Layout, proj: ReturnType<typeof makeProjector>, landmarks: Landmark[]) {
+  if (!landmarks.length) return []
+  const pts = landmarks.map((l, i) => ({ l, i, pt: proj.p(l.lat, l.lon) }))
   const byX = [...pts].sort((a, b) => a.pt[0] - b.pt[0])
+  const leftCount = Math.ceil(landmarks.length / 2)
   const cols = [
-    { side: 'left' as const, r: L.left, items: byX.slice(0, L.leftCount) },
-    { side: 'right' as const, r: L.right, items: byX.slice(L.leftCount) },
+    { side: 'left' as const, r: L.left, items: byX.slice(0, leftCount) },
+    { side: 'right' as const, r: L.right, items: byX.slice(leftCount) },
   ]
   const gap = 3
   return cols.flatMap(({ side, r, items }) => {
+    if (!items.length) return []
     items.sort((a, b) => a.pt[1] - b.pt[1])
     const h = (r.h - gap * (items.length - 1)) / items.length
     return items.map((it, k) => ({ ...it, side, box: { x: r.x, y: r.y + k * (h + gap), w: r.w, h } }))
@@ -82,15 +79,26 @@ function placeCards(L: Layout, proj: ReturnType<typeof makeProjector>) {
 }
 
 export function useTerrain() {
+  const city = useCity()
   const [t, setT] = useState<TerrainGrid | null>(null)
-  useEffect(() => { let live = true; loadTerrainGrid().then((g) => live && setT(g)).catch(() => {}); return () => { live = false } }, [])
+  useEffect(() => {
+    let live = true
+    loadTerrainGrid(city.id).then((g) => live && setT(g)).catch(() => {})
+    return () => { live = false }
+  }, [city.id])
   return t
 }
 
 /** A2 wall map (#/wallmap): layered archaeological map with callouts, timeline and the city through time. */
 export default function WallMap() {
   const t = useT()
+  const city = useCity()
+  const LANDMARKS = city.landmarks
+  const ERAS = city.eras
+  const historicMaps = city.print?.historicMaps ?? []
+  const isHierapolis = city.id === 'hierapolis'
   const lang = useApp((s) => s.lang)
+  const cityName = pickL10n(city.name, lang)
   const [orient, setOrient] = useState<Orient>(() => (window.location.hash.includes('landscape') ? 'landscape' : 'portrait'))
   const [theme, setTheme] = useState<Theme>('parchment')
   const [underlay, setUnderlay] = useState<Underlay>('ancient')
@@ -107,10 +115,11 @@ export default function WallMap() {
 
   usePrintPage('a2', orient)
 
-  const proj = useMemo(() => makeProjector(BOUNDS, L.map, 250, IMAGERY), [L])
+  const bounds = useMemo(() => ({ s: city.planView.s, n: city.planView.n, w: city.planView.w, e: city.planView.e }), [city.planView])
+  const proj = useMemo(() => makeProjector(bounds, L.map, 250, city.bbox), [bounds, L, city.bbox])
   const relief = useMemo(() => (terrain ? hillshadeURL(terrain, theme === 'night') : null), [terrain, theme])
   const contours = useMemo(() => (terrain ? contourPaths(terrain, proj) : null), [terrain, proj])
-  const cards = useMemo(() => placeCards(L, proj), [L, proj])
+  const cards = useMemo(() => placeCards(L, proj, LANDMARKS), [L, proj, LANDMARKS])
   const toggle = (id: LayerId) => setLayers((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
   const active = LAYERS.filter((x) => layers.has(x.id))
 
@@ -122,9 +131,9 @@ export default function WallMap() {
       <div className="no-print z-10 flex flex-col gap-2 bg-ink px-3 py-2 text-travertine sm:sticky sm:top-0 sm:px-4 sm:py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <a href="#/" className="btn-ghost">← Hierapolis 3D</a>
-            <a href="#/guide" className="btn-ghost">⎙ {t('guide')}</a>
-            <a href="#/poster" className="btn-ghost">▭ {tr(lang, 'Posters', 'Posterler')}</a>
+            <a href={cityHash(city.id)} className="btn-ghost">← {cityName} 3D</a>
+            <a href={cityHash(city.id, 'guide')} className="btn-ghost">⎙ {t('guide')}</a>
+            <a href={cityHash(city.id, 'poster')} className="btn-ghost">▭ {tr(lang, 'Posters', 'Posterler')}</a>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <Seg value={orient} set={setOrient} opts={[['portrait', tr(lang, 'A2 portrait', 'A2 dikey')], ['landscape', tr(lang, 'A2 landscape', 'A2 yatay')]]} />
@@ -154,13 +163,17 @@ export default function WallMap() {
           {/* header */}
           <div style={mm(L.header)} className="flex items-end justify-between gap-[8mm]">
             <div className="min-w-0">
-              <p className="font-sans uppercase" style={{ fontSize: '9pt', letterSpacing: '0.32em', color: C.gold }}>{t('tagline')}</p>
-              <h1 className="font-display leading-none" style={{ fontSize: `${L.pt.title}pt`, letterSpacing: '0.08em' }}>HIERAPOLIS</h1>
-              <p className="italic" style={{ fontSize: '17pt' }}>{tr(lang, 'Archaeological map of the Holy City above Pamukkale', 'Pamukkale üzerindeki Kutsal Kentin arkeolojik haritası')}</p>
+              <p className="font-sans uppercase" style={{ fontSize: '9pt', letterSpacing: '0.32em', color: C.gold }}>{pickL10n(city.tagline, lang)}</p>
+              <h1 className="font-display leading-none" style={{ fontSize: `${L.pt.title}pt`, letterSpacing: '0.08em' }}>{cityName.toUpperCase()}</h1>
+              <p className="italic" style={{ fontSize: '17pt' }}>{pickL10n(city.subtitle, lang)}</p>
             </div>
-            <p className="max-w-[150mm] shrink leading-snug" style={{ fontSize: '9.5pt' }}>{tr(lang,
-              'A Hellenistic city founded beside hot springs in the 2nd century BC, rebuilt in marble after the earthquake of AD 60, and a centre of Christian pilgrimage to the tomb of the Apostle Philip until it was abandoned in the 14th century. Each number on the map points to a monument rebuilt in the 3D app; the small maps below show what stood in four moments of its history.',
-              'MÖ 2. yüzyılda sıcak su kaynaklarının yanında kurulan, MS 60 depreminden sonra mermerle yeniden inşa edilen ve 14. yüzyılda terk edilene dek Havari Philippos’un mezarına giden Hristiyan hacıların merkezi olan Helenistik bir kent. Haritadaki her numara 3B uygulamada yeniden kurulan bir anıtı gösterir; alttaki küçük haritalar tarihinin dört anında ayakta olanları gösterir.')}</p>
+            <p className="max-w-[150mm] shrink leading-snug" style={{ fontSize: '9.5pt' }}>
+              {isHierapolis
+                ? tr(lang,
+                    'A Hellenistic city founded beside hot springs in the 2nd century BC, rebuilt in marble after the earthquake of AD 60, and a centre of Christian pilgrimage to the tomb of the Apostle Philip until it was abandoned in the 14th century. Each number on the map points to a monument rebuilt in the 3D app; the small maps below show what stood in four moments of its history.',
+                    'MÖ 2. yüzyılda sıcak su kaynaklarının yanında kurulan, MS 60 depreminden sonra mermerle yeniden inşa edilen ve 14. yüzyılda terk edilene dek Havari Philippos’un mezarına giden Hristiyan hacıların merkezi olan Helenistik bir kent. Haritadaki her numara 3B uygulamada yeniden kurulan bir anıtı gösterir; alttaki küçük haritalar tarihinin dört anında ayakta olanları gösterir.')
+                : (city.planNote ? pickL10n(city.planNote, lang) : pickL10n(city.subtitle, lang))}
+            </p>
           </div>
 
           {/* map + leader lines + timeline */}
@@ -221,7 +234,7 @@ export default function WallMap() {
               ))}
             </ul>
             <div className="mt-[1mm] flex flex-wrap gap-x-[2.5mm] gap-y-[1mm]" style={{ fontSize: '6.4pt' }}>
-              {[PHRYGIAN, ...ERAS].map((e) => <span key={e.id} className="inline-flex items-center gap-[1mm]"><i className="inline-block rounded-full" style={{ background: e.color, width: '2.6mm', height: '2.6mm' }} />{e.label[lang]}</span>)}
+              {[...(isHierapolis ? [PHRYGIAN] : []), ...ERAS].map((e) => <span key={e.id} className="inline-flex items-center gap-[1mm]"><i className="inline-block rounded-full" style={{ background: e.color, width: '2.6mm', height: '2.6mm' }} />{e.label[lang] ?? e.label.en}</span>)}
               <span className="inline-flex items-center gap-[1mm]"><i className="inline-block rounded-full" style={{ background: NATURE.color, width: '2.6mm', height: '2.6mm' }} />{NATURE.label[lang]}</span>
             </div>
           </div>
@@ -233,14 +246,14 @@ export default function WallMap() {
           </div>
 
           {/* historic maps */}
-          {L.historic && (
+          {L.historic && historicMaps.length > 0 && (
             <div style={mm(L.historic)}>
               <h3 className="font-display" style={{ fontSize: '11pt', color: C.gold }}>{tr(lang, 'Mapped by travellers', 'Gezginlerin haritaları')}</h3>
               <div className="mt-[1.5mm] grid grid-cols-2 gap-[2.5mm]">
-                {HISTORIC.map((h) => (
+                {historicMaps.map((h) => (
                   <figure key={h.src}>
-                    <img src={h.src} alt="" className="w-full rounded-[0.8mm] bg-white object-contain" style={{ height: '70mm' }} />
-                    <figcaption className="mt-[0.8mm] leading-tight" style={{ fontSize: '6.4pt' }}>{h[lang]}</figcaption>
+                    <img src={cityAsset(city, h.src)} alt="" className="w-full rounded-[0.8mm] bg-white object-contain" style={{ height: '70mm' }} />
+                    <figcaption className="mt-[0.8mm] leading-tight" style={{ fontSize: '6.4pt' }}>{pickL10n(h, lang)}</figcaption>
                   </figure>
                 ))}
               </div>
@@ -267,7 +280,7 @@ export default function WallMap() {
       {mode === 'sheets' && active.map((x, n) => (
         <div key={x.id} className="wallmap-sheet poster relative overflow-hidden" style={{ ...sheetStyle, background: '#fff', color: '#2b2118' }}>
           <div className="absolute font-sans" style={{ left: `${L.map.x}mm`, top: `${L.map.y - 22}mm`, fontSize: '9pt' }}>
-            <p className="uppercase" style={{ letterSpacing: '0.25em', color: '#9a7a3c' }}>Hierapolis · {tr(lang, 'layer', 'katman')} {n + 1} / {active.length}</p>
+            <p className="uppercase" style={{ letterSpacing: '0.25em', color: '#9a7a3c' }}>{cityName} · {tr(lang, 'layer', 'katman')} {n + 1} / {active.length}</p>
             <p className="font-display" style={{ fontSize: '22pt' }}>{x[lang]}</p>
             <p className="opacity-70">{x.note[lang]}</p>
           </div>
@@ -323,18 +336,28 @@ function Swatch({ id, theme }: { id: LayerId; theme: Theme }) {
 
 /** Small maps: monuments standing or in use at four dates. */
 export function PhaseMaps({ r, cols, theme, lang, relief }: { r: Rect; cols: number; theme: Theme; lang: Lang; relief: string | null }) {
+  const city = useCity()
+  const LANDMARKS = city.landmarks
+  const bounds = { s: city.planView.s, n: city.planView.n, w: city.planView.w, e: city.planView.e }
+  const phases = city.id === 'hierapolis'
+    ? PHASES
+    : city.eras.slice(0, 4).map((e) => ({
+        year: Math.round((e.from + e.to) / 2),
+        en: pickL10n(e.label, 'en'),
+        tr: pickL10n(e.label, 'tr'),
+      }))
   const C = PALETTE[theme]
-  const rows = Math.ceil(PHASES.length / cols), gap = 3
+  const rows = Math.max(1, Math.ceil(phases.length / cols)), gap = 3
   const cw = (r.w - gap * (cols - 1)) / cols, ch = (r.h - r.y - gap * (rows - 1)) / rows
   const capH = cols >= 4 ? 25 : 22
   const mapH = ch - capH
   const layers = new Set<LayerId>(['relief', 'zones', 'walls', 'streets', 'monuments'])
   return (
     <div className="absolute" style={{ left: 0, top: `${r.y}mm`, width: `${r.w}mm` }}>
-      {PHASES.map((ph, i) => {
+      {phases.map((ph, i) => {
         const col = i % cols, row = Math.floor(i / cols)
         const box = { x: 0, y: 0, w: cw, h: mapH }
-        const proj = makeProjector(BOUNDS, box, 500, IMAGERY)
+        const proj = makeProjector(bounds, box, 500, city.bbox)
         const era = eraOf(ph.year)
         const n = LANDMARKS.filter((l) => standing(l, ph.year)).length
         return (
@@ -344,7 +367,7 @@ export function PhaseMaps({ r, cols, theme, lang, relief }: { r: Rect; cols: num
             </svg>
             <figcaption className="mt-[1mm] leading-[1.18]" style={{ fontSize: '6.2pt' }}>
               <b className="font-display" style={{ color: era.color, fontSize: '8pt' }}>{formatYear(ph.year, lang).replace(/^(\d+) BC$/, 'c. $1 BC')}</b>
-              <span className="font-sans opacity-70" style={{ fontSize: '5.4pt' }}> · {era.label[lang]} · {n} {tr(lang, 'on the map', 'haritada')}</span><br />
+              <span className="font-sans opacity-70" style={{ fontSize: '5.4pt' }}> · {era.label[lang] ?? era.label.en} · {n} {tr(lang, 'on the map', 'haritada')}</span><br />
               <span style={{ color: C.ink }}>{ph[lang]}</span>
             </figcaption>
           </figure>
@@ -356,10 +379,15 @@ export function PhaseMaps({ r, cols, theme, lang, relief }: { r: Rect; cols: num
 
 /** Era bands and dated events on a stretched time axis. */
 function Timeline({ r, theme, lang }: { r: Rect; theme: Theme; lang: Lang }) {
+  const city = useCity()
+  const ERAS = city.eras
+  const TIMELINE = city.timeline
   const C = PALETTE[theme]
   const X = (y: number) => r.x + timeX(y) * r.w
   const bandY = r.y + 4, bandH = 3.4
-  const bands = [PHRYGIAN, ...ERAS].map((e) => ({ ...e, from: e.id === 'phrygian' ? -700 : e.from, to: e.id === 'seljuk' ? 1400 : e.to }))
+  const bands = city.id === 'hierapolis'
+    ? [PHRYGIAN, ...ERAS].map((e) => ({ ...e, from: e.id === 'phrygian' ? -700 : e.from, to: e.id === 'seljuk' ? 1400 : e.to }))
+    : ERAS
   const rowsY = [0, 1, 2, 3].map((k) => bandY + bandH + 3 + k * 8)
   // greedy rows: each label goes to the first row that is free at its x position
   const ends = rowsY.map(() => -Infinity)
