@@ -3,7 +3,8 @@ import { useFrame } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
 import * as THREE from 'three'
 import type { Terrain } from './terrainData'
-import { RUINS, RUIN_LABELS } from '../content/ruins'
+import { useCity } from '../cities/active'
+import { pickL10n } from '../content/types'
 import { useApp } from '../store'
 import { sceneUniforms } from './Terrain'
 
@@ -11,12 +12,13 @@ const COLORS: Record<string, string> = { ruin: '#5a3b26', tower: '#2b2118', gate
 
 /** OSM-mapped ruin footprints drawn as ink on the terrain in plan mode (one LineSegments per kind). */
 export function PlanInk({ terrain }: { terrain: Terrain }) {
+  const city = useCity()
   const mode = useApp((s) => s.mode)
   const lang = useApp((s) => s.lang)
   const group = useRef<THREE.Group>(null)
   const layers = useMemo(() => {
     const byKind = new Map<string, number[]>()
-    for (const sh of RUINS) {
+    for (const sh of city.ruins) {
       const pts = sh.p.map(([la, lo]) => terrain.toLocal(la, lo))
       const arr = byKind.get(sh.k) ?? []
       const n = pts.length
@@ -37,11 +39,11 @@ export function PlanInk({ terrain }: { terrain: Terrain }) {
       const m = new THREE.LineBasicMaterial({ color: COLORS[k], transparent: true, opacity: 0, depthWrite: false })
       return { k, g, m }
     })
-  }, [terrain])
-  const labels = useMemo(() => RUIN_LABELS.map((l) => {
+  }, [terrain, city.ruins])
+  const labels = useMemo(() => city.ruinLabels.map((l) => {
     const [x, z] = terrain.toLocal(l.lat, l.lon)
     return { ...l, pos: [x, terrain.heightAt(x, z) + 2, z] as THREE.Vector3Tuple }
-  }), [terrain])
+  }), [terrain, city.ruinLabels])
 
   useFrame(() => {
     const o = Math.max(0, sceneUniforms.uPlan.value * 1.2 - 0.2)
@@ -54,7 +56,7 @@ export function PlanInk({ terrain }: { terrain: Terrain }) {
       {layers.map((l) => <lineSegments key={l.k} geometry={l.g} material={l.m} renderOrder={5} />)}
       {mode === 'plan' && labels.map((l) => (
         <Html key={l.en + l.lat} position={l.pos} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
-          <span className="whitespace-nowrap font-serif text-[11px] italic text-ink/75 [text-shadow:0_0_3px_#efe2c4,0_0_6px_#efe2c4]">{l[lang]}</span>
+          <span className="whitespace-nowrap font-serif text-[11px] italic text-ink/75 [text-shadow:0_0_3px_#efe2c4,0_0_6px_#efe2c4]">{pickL10n({ en: l.en, tr: l.tr }, lang)}</span>
         </Html>
       ))}
     </group>

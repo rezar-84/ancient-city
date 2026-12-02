@@ -16,6 +16,7 @@ is prioritised.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
+| HIER-009 | Fix City.tsx small-theatre scaenae RangeError crashing Aphrodisias & Ephesus, decouple PlanInk, and prevent Loader hang on city switch | 2 | architect | HIER-001 | In progress |
 
 ## Next
 

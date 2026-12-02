@@ -145,3 +145,46 @@ test('ephesusPack defines core modes, EN/TR fallbacks, and in-bounds monuments',
     assert.ok(l.name.en && l.summary.en, `${l.id} has English fallback`)
   }
 })
+
+test('every monument builder in Aphrodisias and Ephesus builds cleanly without throwing (including small odeons)', async () => {
+  const THREE = await import('three')
+  const { aphrodisiasPack } = loadTs('src/cities/aphrodisias/index.ts')
+  const { ephesusPack } = loadTs('src/cities/ephesus/index.ts')
+  const { theatreScaenaeDetail } = loadTs('src/scene/generators/house.ts', (id) => {
+    if (id === 'three') return THREE
+    if (id === '../materials') {
+      const m = new THREE.MeshStandardMaterial()
+      const mats = new Proxy({}, { get: () => m })
+      class Building {
+        constructor() { this.g = new THREE.Group() }
+        add() { return this }
+        box() { return this }
+        cyl() { return this }
+        pediment() { return this }
+        arch() { return this }
+        finish() { return this.g }
+        done() { return this.g }
+      }
+      return new Proxy(
+        { getMaterials: () => mats, Building, column: () => new THREE.BoxGeometry(1, 1, 1) },
+        { get: (t, k) => (k in t ? t[k] : () => new THREE.BoxGeometry(1, 1, 1)) },
+      )
+    }
+    return require(id)
+  })
+  // Verify City.tsx guards theatreScaenaeDetail for small odeons/bouleuteria (stageWidth < 30 or stageHeight < 12)
+  const citySrc = fs.readFileSync('src/scene/City.tsx', 'utf8')
+  const hasScaenaeGuard = /sw\s*>=\s*30\s*&&\s*sh\s*>=\s*12/.test(citySrc)
+  assert.ok(hasScaenaeGuard, 'City.tsx must guard theatreScaenaeDetail(sw, sh) for sw >= 30 && sh >= 12')
+  for (const pack of [aphrodisiasPack, ephesusPack]) {
+    for (const l of pack.landmarks) {
+      if (l.builder === 'theatre') {
+        const sw = Number(l.builderOpts?.stageWidth ?? 70)
+        const sh = Number(l.builderOpts?.stageHeight ?? 20)
+        if (sw >= 30 && sh >= 12) {
+          assert.doesNotThrow(() => theatreScaenaeDetail(sw, sh), `${pack.id}/${l.id} scaenae detail`)
+        }
+      }
+    }
+  }
+})

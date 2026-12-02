@@ -4,21 +4,31 @@ import { useT } from '../i18n'
 import { useApp } from '../store'
 import { useCity } from '../cities/active'
 import { pickL10n } from '../content/types'
+import { getTerrain, loadTerrain } from '../scene/terrainData'
 
 export function Loader({ error, onRecover }: { error?: string | null; onRecover?: () => void }) {
   const t = useT()
   const city = useCity()
   const lang = useApp((s) => s.lang)
   const { active, progress } = useProgress()
+  const [terrainReady, setTerrainReady] = useState(() => !!getTerrain(city.id))
   const [gone, setGone] = useState(false)
   useEffect(() => {
-    if (!error && !active && progress === 100) {
+    let cancelled = false
+    setTerrainReady(!!getTerrain(city.id))
+    void loadTerrain(city.id, city.assetBase).then(() => {
+      if (!cancelled) setTerrainReady(true)
+    }).catch(() => { /* error surfaced via parent or retry */ })
+    return () => { cancelled = true }
+  }, [city.id, city.assetBase])
+  const done = !error && !active && (progress === 100 || terrainReady)
+  useEffect(() => {
+    if (done) {
       const id = setTimeout(() => setGone(true), 600)
       return () => clearTimeout(id)
     }
-  }, [error, active, progress])
+  }, [done])
   if (gone && !error) return null
-  const done = !error && !active && progress === 100
   return (
     <div className={'absolute inset-0 z-50 grid place-items-center bg-[#16100b] transition-opacity duration-700 ' + (done ? 'pointer-events-none opacity-0' : 'opacity-100')}>
       <div className="max-w-md px-6 text-center">

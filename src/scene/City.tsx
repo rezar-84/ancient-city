@@ -235,10 +235,12 @@ export function City({ terrain }: { terrain: Terrain }) {
         const sd = Number(l.builderOpts?.stageDepth ?? 12)
         const sh = Number(l.builderOpts?.stageHeight ?? 20)
         const or = Number(l.builderOpts?.outerRadius ?? 51.5)
-        const det = theatreScaenaeDetail(sw, sh)
-        det.rotation.y = Math.PI
-        det.position.set(0, 1.5, Math.max(13, or * 0.3) - sd / 2 - 0.71)
-        g.add(det)
+        if (sw >= 30 && sh >= 12) {
+          const det = theatreScaenaeDetail(sw, sh)
+          det.rotation.y = Math.PI
+          det.position.set(0, 1.5, Math.max(13, or * 0.3) - sd / 2 - 0.71)
+          g.add(det)
+        }
       }
       const yaw = THREE.MathUtils.degToRad(l.rotation ?? 0)
       let [x, z] = terrain.toLocal(l.lat, l.lon)
