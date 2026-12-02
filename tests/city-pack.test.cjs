@@ -357,3 +357,16 @@ test('PrintGuide, WallMap, captureRenders, and PlaceAudio have zero static Hiera
   assert.ok(/getCity\(\)\.landmarks|\.landmarks/.test(audioSrc), 'PlaceAudio.tsx must read landmarks from active city')
   assert.ok(/activeCity\.grid\s*&&|!t\s*\|\|\s*!ctl\s*\|\|\s*!grid/.test(audioSrc), 'PlaceAudio.tsx must guard missing city.grid')
 })
+
+test('TopBar switches city from one dropdown on the city badge, with a way back to the title screen', () => {
+  const src = fs.readFileSync('src/ui/TopBar.tsx', 'utf8')
+  assert.ok(!/<select/.test(src), 'the separate <select> city picker is gone')
+  const menu = src.slice(src.indexOf('function CityMenu'), src.indexOf('export function TopBar'))
+  assert.ok(menu.length > 200, 'TopBar.tsx defines CityMenu before TopBar')
+  assert.ok(/aria-haspopup="menu"/.test(menu) && /aria-expanded=\{open\}/.test(menu), 'the badge is a menu button')
+  assert.ok(/CITY_LIST\.map/.test(menu) && /c\.region/.test(menu), 'lists every city with its region')
+  assert.ok(/role="menuitemradio"/.test(menu) && /aria-checked=\{c\.id === city\.id\}/.test(menu), 'marks the active city')
+  assert.ok(/setMode\('intro'\)/.test(menu) && /Ana ekran/.test(menu) && /Title screen/.test(menu), 'offers the title screen in EN and TR')
+  assert.ok(/'Escape'/.test(menu) && /pointerdown/.test(menu), 'closes on Escape and on an outside press')
+  assert.ok(/<CityMenu \/>/.test(src.slice(src.indexOf('export function TopBar'))), 'TopBar renders CityMenu')
+})

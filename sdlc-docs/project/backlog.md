@@ -16,6 +16,7 @@ is prioritised.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
+| HIER-020 | TopBar city switcher: the city name badge becomes one dropdown (cities with region and active mark, plus Title screen); remove the separate `<select>` | 3 | frontend | none | In progress |
 
 ## Next
 
