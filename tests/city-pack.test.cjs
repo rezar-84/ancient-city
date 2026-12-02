@@ -188,3 +188,15 @@ test('every monument builder in Aphrodisias and Ephesus builds cleanly without t
     }
   }
 })
+
+test('all city packs ship distinct sat_ancient*.jpg textures (never missing or byte-identical to sat*.jpg)', () => {
+  const crypto = require('node:crypto')
+  const sha = (p) => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex')
+  for (const cityId of ['hierapolis', 'aphrodisias', 'ephesus']) {
+    const dir = `public/cities/${cityId}/terrain`
+    for (const [modern, ancient] of [['sat.jpg', 'sat_ancient.jpg'], ['sat_2k.jpg', 'sat_ancient_2k.jpg']]) {
+      assert.ok(fs.existsSync(`${dir}/${ancient}`), `${dir}/${ancient} must exist`)
+      assert.notEqual(sha(`${dir}/${modern}`), sha(`${dir}/${ancient}`), `${dir}/${ancient} must differ from ${modern}`)
+    }
+  }
+})

@@ -16,6 +16,7 @@ is prioritised.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
+| HIER-010 | Fix multi-city WebGL context reuse, massing vertex colors, and bake distinct ancient terrain imagery for Aphrodisias & Ephesus | 2 | architect | HIER-001 | In progress |
 
 ## Next
 

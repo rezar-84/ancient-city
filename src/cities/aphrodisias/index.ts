@@ -459,7 +459,7 @@ export const aphrodisiasPack: CityPack = {
     mainHalf: 11,
     blocksEast: 2,
     blocksWest: 4,
-    paving: 'marble',
+    paving: '#d9d2c5',
     built: -30,
     until: 650,
     region: [

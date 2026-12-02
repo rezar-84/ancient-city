@@ -122,7 +122,7 @@ export default function App() {
   const walkEnabled = city.capabilities.walk
   return (
     <div className="relative h-full w-full overflow-hidden" style={{ background: 'radial-gradient(ellipse at 50% 35%, #4a3a2a 0%, #241a12 55%, #120d08 100%)' }}>
-      <Experience key={city.id} />
+      <Experience />
       <Intro />
       <TopBar />
       <PlanOverlay />

@@ -19,6 +19,9 @@ const cfg = JSON.parse(readFileSync(configPath, 'utf8'))
 console.log(`[city:build] Building terrain for ${cfg.id}...`)
 execFileSync('python3', ['-I', 'scripts/bake_terrain.py', '--config', configPath], { stdio: 'inherit' })
 
+console.log(`[city:build] Baking ancient terrain imagery for ${cfg.id}...`)
+execFileSync('python3', ['-I', 'scripts/bake_ancient_texture.py', '--config', configPath], { stdio: 'inherit' })
+
 if (cfg.geoDir && existsSync(resolve(cfg.geoDir))) {
   console.log(`[city:build] Building OSM ruins for ${cfg.id}...`)
   execFileSync('python3', ['-I', 'scripts/build_ruins.py'], { stdio: 'inherit' })

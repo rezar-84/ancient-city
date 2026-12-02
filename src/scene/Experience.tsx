@@ -190,19 +190,36 @@ function IntroOrbit() {
   return null
 }
 
-/** Camera moves when switching modes. */
+/** Camera moves when switching modes or cities. */
 function ModeCamera() {
   const mode = useApp((s) => s.mode)
+  const city = useCity()
   const prev = useRef(mode)
+  useEffect(() => {
+    let cancelled = false
+    void loadTerrain(city.id, city.assetBase).then((t) => {
+      if (cancelled || useApp.getState().selected) return
+      const [cx, cz] = t.toLocal(...city.center)
+      const cy = t.heightAt(cx, cz)
+      const cam = city.defaultCamera
+      const pose = orbitPose([cx, cy, cz], cam.explore.bearing, cam.explore.elev, cam.explore.dist)
+      if (rig.camera && rig.controls) {
+        rig.camera.position.set(...pose)
+        rig.controls.target.set(cx, cy, cz)
+        rig.controls.update()
+      }
+    }).catch(() => { /* terrain error handled by World / Loader */ })
+    return () => { cancelled = true }
+  }, [city])
   useEffect(() => {
     const from = prev.current
     prev.current = mode
     const t = getTerrain()
     if (!t || useApp.getState().selected) return
-    const city = getCity()
-    const [cx, cz] = t.toLocal(...city.center)
+    const curCity = getCity()
+    const [cx, cz] = t.toLocal(...curCity.center)
     const cy = t.heightAt(cx, cz)
-    const cam = city.defaultCamera
+    const cam = curCity.defaultCamera
     if (mode === 'plan') void flyTo([cx, cy + cam.planHeight, cz + 1], [cx, cy, cz], 2.2)
     else if (mode === 'explore' && (from === 'intro' || from === 'plan' || from === 'tour' || from === 'walk' || from === 'choose'))
       void flyTo(orbitPose([cx, cy, cz], cam.explore.bearing, cam.explore.elev, cam.explore.dist), [cx, cy, cz], 2.6)
@@ -278,15 +295,15 @@ export function Experience() {
       />
       <Lights />
       <Suspense fallback={null}>
-        <World />
+        <World key={`world-${city.id}`} />
       </Suspense>
       {fx && mode !== 'plan' && <Suspense fallback={null}><PostFX /></Suspense>}
       <GradeAnimator />
       <Controls />
       <IntroOrbit />
       <Navigation />
-      {city.capabilities.walk && <WalkControls />}
-      <ModeCamera />
+      {city.capabilities.walk && <WalkControls key={`walk-${city.id}`} />}
+      <ModeCamera key={`cam-${city.id}`} />
       {showPerf && <Stats />}
     </Canvas>
   )
