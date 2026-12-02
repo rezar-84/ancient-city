@@ -30,6 +30,12 @@ last-reviewed: 2026-11-30
 
 <!-- New entries go here, above the older ones. -->
 
+- 2026-12-02 · HIER-015 · Per-city OSM ruin footprints and plan labels for Aphrodisias & Ephesus (build_ruins.py --config) · effort: Lean · changed: README.md, cities/aphrodisias/city.config.json, cities/ephesus/city.config.json (+34) · verified: 20261202T202647Z: pass lint,typecheck,unit,contract,build · commits: 3cb9b0d
+
+
+- 2026-12-02 · HIER-019 · Defect (S1 on macOS): src/scene/Water.tsx collides with src/scene/water/ on case-insensitive filesystems, so typecheck, unit tests and build fail on Apple Silicon · effort: Lean · changed: src/scene/CityDetails.tsx, src/scene/Experience.tsx, src/scene/WaterSurfaces.tsx (+2) · verified: 20261202T202631Z: pass lint,typecheck,unit,contract,build · commits: ee84b5b c849065
+
+
 - 2026-12-02 · HIER-014 · Fix City.tsx slope grounding for new/colonnaded builders and align Ephesus landmark coordinates onto real satellite ruins · effort: Lean · changed: src/cities/ephesus/index.ts, src/scene/City.tsx · verified: 20261202T164459Z: pass lint,typecheck,unit,contract,build · commits: 4dc4971
 
 
