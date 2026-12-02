@@ -2,16 +2,15 @@ import { useMemo, type ReactNode } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useApp } from '../store'
 import { useCity } from '../cities/active'
+import { cityHash } from '../cities/routing'
 import { cityAsset } from '../cities/types'
 import { formatYear, useT } from '../i18n'
-import { ERAS } from '../content/timeline'
-import { HISTORIC_MAPS } from '../content/images'
 import { LANG_LABEL, PLACE_SOUND, VOICES, langForYear } from '../content/soundscapes'
 import { PlanSVG } from './PlanSVG'
 import { PhaseMaps, useTerrain } from './WallMap'
 import { hillshadeURL } from './mapData'
 import { LangSwitch } from '../ui/TopBar'
-import type { Landmark } from '../content/types'
+import { pickL10n, type Landmark } from '../content/types'
 import { useFit, usePrintPage } from './useFit'
 import './print.css'
 
@@ -22,11 +21,13 @@ const tr = (lang: Lang, en: string, trs: string) => (lang === 'en' ? en : trs)
 /** Running footer on every page: author credit, page number, site. */
 function Page({ n, children, className = '', dark = false }: { n: number; children: ReactNode; className?: string; dark?: boolean }) {
   const t = useT()
+  const city = useCity()
+  const lang = useApp((s) => s.lang)
   return (
     <section className={'page ' + className}>
       {children}
       <footer className={'page-foot ' + (dark ? 'text-travertine/80' : 'text-ink/60')}>
-        <span>Hierapolis Reborn · {t('author')}</span>
+        <span>{pickL10n(city.name, lang)} · {t('author')}</span>
         <span>{SITE} · {n}</span>
       </footer>
     </section>
@@ -44,32 +45,42 @@ export default function PrintGuide() {
   const t = useT()
   const city = useCity()
   const LANDMARKS = city.landmarks
+  const ERAS = city.eras
   const TIMELINE = city.timeline
   const CREDITS = city.credits
   const GLOSSARY = city.print?.glossary ?? []
   const NUMBERS = city.print?.numbers ?? []
+  const historicMaps = city.print?.historicMaps ?? []
   const GRID = city.grid
+  const isHierapolis = city.id === 'hierapolis'
   const lang = useApp((s) => s.lang)
+  const cityName = pickL10n(city.name, lang)
+  const citySubtitle = pickL10n(city.subtitle, lang)
+  const cityTagline = pickL10n(city.tagline, lang)
+  const cityPlanNote = city.planNote ? pickL10n(city.planNote, lang) : t('planNote')
   usePrintPage('a4')
   const fit = useFit(210)
   const terrain = useTerrain()
   const relief = useMemo(() => (terrain ? hillshadeURL(terrain) : null), [terrain])
   const url = window.location.origin
-  const intro = tr(lang,
-    'Hierapolis — the “Holy City” — was founded in the early 2nd century BC by the Attalid kings of Pergamon beside hot springs whose mineral-rich water built the dazzling white travertine terraces of Pamukkale (“cotton castle”). Under Rome it became a prosperous spa and textile centre with a theatre, baths, temples and one of the largest cemeteries of the ancient world. In Christian times pilgrims came to the shrine of the Apostle Philip, martyred here according to tradition. This guide follows the interactive 3D experience: each number matches the plan.',
-    'Hierapolis — “Kutsal Kent” — MÖ 2. yüzyılın başında Bergama Attalos krallarınca, mineral yüklü suları Pamukkale’nin göz kamaştıran beyaz travertenlerini oluşturan sıcak su kaynaklarının yanında kuruldu. Roma döneminde tiyatrosu, hamamları, tapınakları ve antik dünyanın en büyük mezarlıklarından biriyle zengin bir kaplıca ve dokuma kentine dönüştü. Hristiyanlık döneminde, geleneğe göre burada şehit edilen Havari Philippos’un türbesine hacılar geldi. Bu rehber etkileşimli 3B deneyimi izler: her numara plandakiyle eşleşir.')
+  const intro = isHierapolis
+    ? tr(lang,
+        'Hierapolis — the “Holy City” — was founded in the early 2nd century BC by the Attalid kings of Pergamon beside hot springs whose mineral-rich water built the dazzling white travertine terraces of Pamukkale (“cotton castle”). Under Rome it became a prosperous spa and textile centre with a theatre, baths, temples and one of the largest cemeteries of the ancient world. In Christian times pilgrims came to the shrine of the Apostle Philip, martyred here according to tradition. This guide follows the interactive 3D experience: each number matches the plan.',
+        'Hierapolis — “Kutsal Kent” — MÖ 2. yüzyılın başında Bergama Attalos krallarınca, mineral yüklü suları Pamukkale’nin göz kamaştıran beyaz travertenlerini oluşturan sıcak su kaynaklarının yanında kuruldu. Roma döneminde tiyatrosu, hamamları, tapınakları ve antik dünyanın en büyük mezarlıklarından biriyle zengin bir kaplıca ve dokuma kentine dönüştü. Hristiyanlık döneminde, geleneğe göre burada şehit edilen Havari Philippos’un türbesine hacılar geldi. Bu rehber etkileşimli 3B deneyimi izler: her numara plandakiyle eşleşir.')
+    : `${citySubtitle}. ${cityTagline}. ${tr(lang, 'This guide follows the interactive 3D experience: each number matches the plan.', 'Bu rehber etkileşimli 3B deneyimi izler: her numara plandakiyle eşleşir.')}`
 
   let n = 0
   const next = () => ++n
-  const voicePlaces = LANDMARKS.filter((l) => PLACE_SOUND[l.id]?.voice)
+  const voicePlaces = isHierapolis ? LANDMARKS.filter((l) => PLACE_SOUND[l.id]?.voice) : []
+  const firstLandmarkPage = 6 + (GRID ? 1 : 0) + (historicMaps.length > 0 ? 1 : 0)
 
   return (
     <div className="guide font-serif text-ink" style={{ ['--fit' as string]: fit }}>
       <div className="no-print sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 bg-ink px-3 py-2 text-sm text-travertine sm:gap-3 sm:px-6 sm:py-3 sm:text-base">
-        <a href="#/" className="btn-ghost">← Hierapolis 3D</a>
+        <a href={cityHash(city.id)} className="btn-ghost">← {cityName} 3D</a>
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <a href="#/poster" className="btn-ghost">▭ {tr(lang, 'Posters', 'Posterler')}</a>
-          <a href="#/wallmap" className="btn-ghost">▦ {tr(lang, 'A2 wall map', 'A2 duvar haritası')}</a>
+          <a href={cityHash(city.id, 'poster')} className="btn-ghost">▭ {tr(lang, 'Posters', 'Posterler')}</a>
+          <a href={cityHash(city.id, 'wallmap')} className="btn-ghost">▦ {tr(lang, 'A2 wall map', 'A2 duvar haritası')}</a>
           <LangSwitch />
           <button className="btn-gold" onClick={() => window.print()}>⎙ {t('guide')} / PDF</button>
         </div>
@@ -79,9 +90,9 @@ export default function PrintGuide() {
       <Page n={next()} dark className="cover" >
         <div className="cover-bg" style={{ backgroundImage: `linear-gradient(180deg, rgba(20,14,9,.1), rgba(20,14,9,.88)), url(${cityAsset(city, city.print?.heroBannerRender ?? '/renders/theatre-2.jpg')})` }} />
         <div className="relative mt-auto p-[18mm] pb-[26mm] text-travertine">
-          <p className="font-sans text-[10pt] uppercase tracking-[0.35em] text-gold">{t('tagline')}</p>
-          <h1 className="mt-2 font-display text-[54pt] leading-none tracking-[0.1em]">HIERAPOLIS</h1>
-          <p className="mt-3 max-w-[140mm] text-[16pt] italic">{t('subtitle')}</p>
+          <p className="font-sans text-[10pt] uppercase tracking-[0.35em] text-gold">{cityTagline}</p>
+          <h1 className="mt-2 font-display text-[54pt] leading-none tracking-[0.1em]">{cityName.toUpperCase()}</h1>
+          <p className="mt-3 max-w-[140mm] text-[16pt] italic">{citySubtitle}</p>
           <p className="mt-6 font-sans text-[9pt] opacity-70">{tr(lang, 'Visitor guide to the interactive 3D experience', 'Etkileşimli 3B deneyim için ziyaretçi rehberi')}</p>
           <div className="mt-4 flex items-center gap-4">
             <span className="rounded bg-white px-2 py-1.5"><img src="/brand/yasar-university.svg" alt="Yaşar University" className="h-[11mm] w-auto" /></span>
@@ -92,30 +103,34 @@ export default function PrintGuide() {
 
       {/* intro + numbers + contents */}
       <Page n={next()} className="p-[16mm]">
-        <h2 className="h2">{tr(lang, 'The Holy City', 'Kutsal Kent')}</h2>
+        <h2 className="h2">{isHierapolis ? tr(lang, 'The Holy City', 'Kutsal Kent') : cityName}</h2>
         <p className="mt-3 text-[11.5pt] leading-relaxed">{intro}</p>
-        <h2 className="h2 mt-7">{tr(lang, 'The city in numbers', 'Rakamlarla kent')}</h2>
-        <div className="mt-3 grid grid-cols-4 gap-3">
-          {NUMBERS.map((x) => (
-            <div key={x.v + x.en} className="rounded border border-ink/15 bg-parchment/50 p-2.5">
-              <p className="font-display text-[17pt] leading-none text-terracotta">{x.v}</p>
-              <p className="mt-1 text-[8.5pt] leading-snug">{x[lang]}</p>
+        {NUMBERS.length > 0 && (
+          <>
+            <h2 className="h2 mt-7">{tr(lang, 'The city in numbers', 'Rakamlarla kent')}</h2>
+            <div className="mt-3 grid grid-cols-4 gap-3">
+              {NUMBERS.map((x) => (
+                <div key={x.v + x.en} className="rounded border border-ink/15 bg-parchment/50 p-2.5">
+                  <p className="font-display text-[17pt] leading-none text-terracotta">{x.v}</p>
+                  <p className="mt-1 text-[8.5pt] leading-snug">{x[lang] ?? x.en}</p>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          </>
+        )}
         <h2 className="h2 mt-7">{tr(lang, 'In this guide', 'Bu rehberde')}</h2>
         <ol className="mt-2 columns-2 gap-8 text-[10pt] leading-relaxed">
           <li>{tr(lang, 'Timeline', 'Zaman çizelgesi')} — 3</li>
           <li>{tr(lang, 'Archaeological plan', 'Arkeolojik plan')} — 4</li>
-          <li>{tr(lang, 'The street grid', 'Sokak dokusu')} — 5</li>
-          <li>{tr(lang, 'The city through time', 'Zaman içinde kent')} — 6</li>
-          <li>{tr(lang, 'Historic maps', 'Tarihî haritalar')} — 7</li>
-          {LANDMARKS.map((l, i) => <li key={l.id}><b className="font-display text-terracotta">{i + 1}</b> {l.name[lang]} — {8 + i}</li>)}
-          <li>{tr(lang, 'Ancient voices', 'Antik sesler')} — {8 + LANDMARKS.length}</li>
-          <li>{tr(lang, 'Glossary', 'Sözlük')} — {9 + LANDMARKS.length}</li>
-          <li>{t('sources')} & {t('credits')} — {10 + LANDMARKS.length}</li>
+          {GRID && <li>{tr(lang, 'The street grid', 'Sokak dokusu')} — 5</li>}
+          <li>{tr(lang, 'The city through time', 'Zaman içinde kent')} — {GRID ? 6 : 5}</li>
+          {historicMaps.length > 0 && <li>{tr(lang, 'Historic maps', 'Tarihî haritalar')} — {GRID ? 7 : 6}</li>}
+          {LANDMARKS.map((l, i) => <li key={l.id}><b className="font-display text-terracotta">{i + 1}</b> {l.name[lang] ?? l.name.en} — {firstLandmarkPage + i}</li>)}
+          {isHierapolis && <li>{tr(lang, 'Ancient voices', 'Antik sesler')} — {firstLandmarkPage + LANDMARKS.length}</li>}
+          {GLOSSARY.length > 0 && <li>{tr(lang, 'Glossary', 'Sözlük')} — {firstLandmarkPage + LANDMARKS.length + (isHierapolis ? 1 : 0)}</li>}
+          <li>{t('sources')} & {t('credits')} — {firstLandmarkPage + LANDMARKS.length + (isHierapolis ? 1 : 0) + (GLOSSARY.length > 0 ? 1 : 0)}</li>
         </ol>
-        <p className="mt-5 rounded border border-gold/50 bg-parchment/40 px-3 py-2 text-[9.5pt] leading-snug">▦ {tr(lang, 'Also to print: an A2 wall map with switchable layers (terrain, contours, excavated remains, walls, streets, tour route) and callouts for every monument —', 'Ayrıca basılabilir: değiştirilebilir katmanlı (arazi, eş yükselti, kazılmış kalıntılar, surlar, caddeler, tur güzergâhı) ve her anıt için açıklamalı A2 duvar haritası —')} <b>{SITE}/#/wallmap</b></p>
+        <p className="mt-5 rounded border border-gold/50 bg-parchment/40 px-3 py-2 text-[9.5pt] leading-snug">▦ {tr(lang, 'Also to print: an A2 wall map with switchable layers (terrain, contours, excavated remains, walls, streets, tour route) and callouts for every monument —', 'Ayrıca basılabilir: değiştirilebilir katmanlı (arazi, eş yükselti, kazılmış kalıntılar, surlar, caddeler, tur güzergâhı) ve her anıt için açıklamalı A2 duvar haritası —')} <b>{SITE}/{cityHash(city.id, 'wallmap')}</b></p>
       </Page>
 
       {/* timeline */}
@@ -140,18 +155,24 @@ export default function PrintGuide() {
         <ol className="mt-3 columns-3 gap-6 text-[9pt]">
           {LANDMARKS.map((l, i) => <li key={l.id}><b className="font-display text-terracotta">{i + 1}</b> {l.name[lang]}</li>)}
         </ol>
-        <p className="mt-2 text-[8pt] italic opacity-70">{t('planNote')}</p>
+        <p className="mt-2 text-[8pt] italic opacity-70">{cityPlanNote}</p>
       </Page>
 
       {/* grid */}
-      <Page n={next()} className="p-[12mm]">
-        <h2 className="h2">{tr(lang, 'The street grid', 'Sokak dokusu')}</h2>
-        <p className="mt-2 text-[10.5pt] leading-snug">{tr(lang,
-          'Hierapolis was laid out on a regular Hippodamian grid that the Romans kept: narrow side streets (stenopoi, about 3 m wide) cross the 13.5 m wide colonnaded plateia at right angles roughly every 35 m, and further streets run parallel to it. Excavators number the cross streets and letter the parallel ones — for example, Insula 104 lies between stenopoi 18 and 19 and plateiai D and E. Switch on “City details” in the 3D view to see every block rebuilt.',
-          'Hierapolis, Romalıların da koruduğu düzenli bir Hippodamik ızgara üzerine kuruldu: dar yan sokaklar (stenopoi, yaklaşık 3 m) 13,5 m genişliğindeki sütunlu plateiayı yaklaşık her 35 m’de bir dik açıyla keser, başka caddeler de ona paralel uzanır. Kazıcılar kesişen sokakları numaralar, paralel olanları harflerle gösterir — örneğin İnsula 104, 18 ve 19 numaralı stenopoi ile D ve E plateiaları arasındadır. Her adanın canlandırmasını görmek için 3B görünümde “Kent ayrıntıları”nı açın.')}</p>
-        <div className="mt-3 h-[178mm] overflow-hidden rounded border border-ink/30 bg-[#efe2c4]"><PlanSVG lang={lang} width={760} grid withLabels={false} fit /></div>
-        {GRID && <p className="mt-2 text-[8pt] italic opacity-70">{GRID.note[lang] ?? GRID.note.en}</p>}
-      </Page>
+      {GRID && (
+        <Page n={next()} className="p-[12mm]">
+          <h2 className="h2">{tr(lang, 'The street grid', 'Sokak dokusu')}</h2>
+          <p className="mt-2 text-[10.5pt] leading-snug">
+            {isHierapolis
+              ? tr(lang,
+                  'Hierapolis was laid out on a regular Hippodamian grid that the Romans kept: narrow side streets (stenopoi, about 3 m wide) cross the 13.5 m wide colonnaded plateia at right angles roughly every 35 m, and further streets run parallel to it. Excavators number the cross streets and letter the parallel ones — for example, Insula 104 lies between stenopoi 18 and 19 and plateiai D and E. Switch on “City details” in the 3D view to see every block rebuilt.',
+                  'Hierapolis, Romalıların da koruduğu düzenli bir Hippodamik ızgara üzerine kuruldu: dar yan sokaklar (stenopoi, yaklaşık 3 m) 13,5 m genişliğindeki sütunlu plateiayı yaklaşık her 35 m’de bir dik açıyla keser, başka caddeler de ona paralel uzanır. Kazıcılar kesişen sokakları numaralar, paralel olanları harflerle gösterir — örneğin İnsula 104, 18 ve 19 numaralı stenopoi ile D ve E plateiaları arasındadır. Her adanın canlandırmasını görmek için 3B görünümde “Kent ayrıntıları”nı açın.')
+              : pickL10n(GRID.note, lang)}
+          </p>
+          <div className="mt-3 h-[178mm] overflow-hidden rounded border border-ink/30 bg-[#efe2c4]"><PlanSVG lang={lang} width={760} grid withLabels={false} fit /></div>
+          <p className="mt-2 text-[8pt] italic opacity-70">{pickL10n(GRID.note, lang)}</p>
+        </Page>
+      )}
 
       {/* the city through time */}
       <Page n={next()} className="p-[14mm]">
@@ -165,24 +186,26 @@ export default function PrintGuide() {
       </Page>
 
       {/* historic maps */}
-      <Page n={next()} className="p-[12mm]">
-        <h2 className="h2">{tr(lang, 'Historic maps & plans', 'Tarihî harita ve planlar')}</h2>
-        <div className="mt-3 grid grid-cols-2 gap-4">
-          {HISTORIC_MAPS.slice(0, 4).map((m) => (
-            <figure key={m.src} className="break-inside-avoid">
-              <img src={m.src} alt="" className="h-[105mm] w-full rounded border border-ink/20 bg-white object-contain" />
-              <figcaption className="mt-1 text-[8.5pt] leading-snug"><b>{m.title}</b><br /><span className="opacity-60">{m.credit}</span></figcaption>
-            </figure>
-          ))}
-        </div>
-      </Page>
+      {historicMaps.length > 0 && (
+        <Page n={next()} className="p-[12mm]">
+          <h2 className="h2">{tr(lang, 'Historic maps & plans', 'Tarihî harita ve planlar')}</h2>
+          <div className="mt-3 grid grid-cols-2 gap-4">
+            {historicMaps.slice(0, 4).map((m) => (
+              <figure key={m.src} className="break-inside-avoid">
+                <img src={cityAsset(city, m.src)} alt="" className="h-[105mm] w-full rounded border border-ink/20 bg-white object-contain" />
+                <figcaption className="mt-1 text-[8.5pt] leading-snug"><b>{pickL10n(m, lang)}</b></figcaption>
+              </figure>
+            ))}
+          </div>
+        </Page>
+      )}
 
       {/* one page per monument */}
       {LANDMARKS.map((l, i) => {
         const photo = l.images.find((im) => im.kind !== 'archive') ?? l.images[0]
         const archive = l.images.find((im) => im.kind === 'archive')
         const render = l.renders?.[0]
-        const v = voiceFor(l)
+        const v = isHierapolis ? voiceFor(l) : undefined
         return (
           <Page key={l.id} n={next()} className="p-[13mm]">
             <div className="flex items-start justify-between gap-4">
@@ -192,7 +215,7 @@ export default function PrintGuide() {
                 {l.nameToday && <p className="text-[9.5pt] italic opacity-70">{tr(lang, 'Today', 'Bugün')}: {l.nameToday[lang]}</p>}
               </div>
               <div className="shrink-0 text-center">
-                <QRCodeSVG value={`${url}/#/place/${l.id}`} size={64} />
+                <QRCodeSVG value={`${url}/${cityHash(city.id, `place/${l.id}`)}`} size={64} />
                 <p className="font-sans text-[6.5pt] opacity-60">{tr(lang, 'open in 3D', '3B’de aç')}</p>
               </div>
             </div>
@@ -231,32 +254,36 @@ export default function PrintGuide() {
       })}
 
       {/* ancient voices */}
-      <Page n={next()} className="p-[16mm]">
-        <h2 className="h2">{tr(lang, 'Ancient voices', 'Antik sesler')}</h2>
-        <p className="mt-2 text-[10pt] leading-snug">{tr(lang,
-          'In the 3D view each place has its own soundscape, and selecting a temple, theatre, gate, market or church plays a short text in the language of its period: Greek in Hellenistic times, Koine Greek in the Roman city, Byzantine Greek in the Christian city. Hierapolis stayed Greek-speaking under Rome, so townspeople speak Koine; Latin is kept for officials and imperial dedications such as the one on the Frontinus Gate. Pronunciation is approximate.',
-          '3B görünümde her mekânın kendi ses dokusu vardır; bir tapınak, tiyatro, kapı, pazar ya da kilise seçildiğinde dönemin dilinde kısa bir metin çalar: Helenistik dönemde Yunanca, Roma kentinde Koine Yunancası, Hristiyan kentte Bizans Yunancası. Hierapolis Roma döneminde de Yunanca konuştuğu için kentliler Koine konuşur; Latince, Frontinus Kapısı’ndaki gibi görevliler ve imparatorluk ithafları için kullanılır. Telaffuz yaklaşıktır.')}</p>
-        <div className="mt-4 space-y-3">
-          {VOICES.map((v) => {
-            const places = voicePlaces.filter((l) => Object.values(PLACE_SOUND[l.id].voice ?? {}).includes(v.id))
-            return (
-              <div key={v.id} className="break-inside-avoid border-b border-ink/10 pb-2 text-[9.5pt]">
-                <p className="font-sans text-[7.5pt] uppercase tracking-[0.15em] text-terracotta">{LANG_LABEL[v.lang][lang]} · {places.map((l) => l.name[lang]).join(', ')}</p>
-                <p className="italic">{v.text}</p>
-                <p className="opacity-75">“{v.gloss[lang]}” — {v.source}</p>
-              </div>
-            )
-          })}
-        </div>
-      </Page>
+      {isHierapolis && (
+        <Page n={next()} className="p-[16mm]">
+          <h2 className="h2">{tr(lang, 'Ancient voices', 'Antik sesler')}</h2>
+          <p className="mt-2 text-[10pt] leading-snug">{tr(lang,
+            'In the 3D view each place has its own soundscape, and selecting a temple, theatre, gate, market or church plays a short text in the language of its period: Greek in Hellenistic times, Koine Greek in the Roman city, Byzantine Greek in the Christian city. Hierapolis stayed Greek-speaking under Rome, so townspeople speak Koine; Latin is kept for officials and imperial dedications such as the one on the Frontinus Gate. Pronunciation is approximate.',
+            '3B görünümde her mekânın kendi ses dokusu vardır; bir tapınak, tiyatro, kapı, pazar ya da kilise seçildiğinde dönemin dilinde kısa bir metin çalar: Helenistik dönemde Yunanca, Roma kentinde Koine Yunancası, Hristiyan kentte Bizans Yunancası. Hierapolis Roma döneminde de Yunanca konuştuğu için kentliler Koine konuşur; Latince, Frontinus Kapısı’ndaki gibi görevliler ve imparatorluk ithafları için kullanılır. Telaffuz yaklaşıktır.')}</p>
+          <div className="mt-4 space-y-3">
+            {VOICES.map((v) => {
+              const places = voicePlaces.filter((l) => Object.values(PLACE_SOUND[l.id].voice ?? {}).includes(v.id))
+              return (
+                <div key={v.id} className="break-inside-avoid border-b border-ink/10 pb-2 text-[9.5pt]">
+                  <p className="font-sans text-[7.5pt] uppercase tracking-[0.15em] text-terracotta">{LANG_LABEL[v.lang][lang]} · {places.map((l) => l.name[lang]).join(', ')}</p>
+                  <p className="italic">{v.text}</p>
+                  <p className="opacity-75">“{v.gloss[lang]}” — {v.source}</p>
+                </div>
+              )
+            })}
+          </div>
+        </Page>
+      )}
 
       {/* glossary */}
-      <Page n={next()} className="p-[16mm]">
-        <h2 className="h2">{tr(lang, 'Glossary', 'Sözlük')}</h2>
-        <dl className="mt-4 columns-2 gap-8 text-[10pt]">
-          {GLOSSARY.map((g) => <div key={g.term} className="mb-3 break-inside-avoid"><dt className="font-display text-terracotta">{g.term}</dt><dd className="leading-snug">{g[lang]}</dd></div>)}
-        </dl>
-      </Page>
+      {GLOSSARY.length > 0 && (
+        <Page n={next()} className="p-[16mm]">
+          <h2 className="h2">{tr(lang, 'Glossary', 'Sözlük')}</h2>
+          <dl className="mt-4 columns-2 gap-8 text-[10pt]">
+            {GLOSSARY.map((g) => <div key={g.term} className="mb-3 break-inside-avoid"><dt className="font-display text-terracotta">{g.term}</dt><dd className="leading-snug">{g[lang] ?? g.en}</dd></div>)}
+          </dl>
+        </Page>
+      )}
 
       {/* credits */}
       <Page n={next()} className="p-[16mm]">

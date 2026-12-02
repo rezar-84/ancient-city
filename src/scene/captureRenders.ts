@@ -1,7 +1,7 @@
 /** Dev helper: window.__captureRenders() jumps the camera to every landmark view, renders and saves a JPEG
  * to public/renders/<id>.jpg (and <id>-2.jpg from a second angle) via the dev server. */
 import * as THREE from 'three'
-import { LANDMARKS } from '../content/landmarks'
+import { getCity } from '../cities/active'
 import { getTerrain } from './terrainData'
 import { orbitPose, rig } from './camera'
 import { useApp } from '../store'
@@ -72,7 +72,7 @@ export function installCapture(gl: GL, scene: THREE.Scene) {
     const prevSize = gl.getSize(new THREE.Vector2()), prevDpr = gl.getPixelRatio(), prevAspect = cam.aspect
     try {
     gl.setPixelRatio(1); gl.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix()
-    for (const l of LANDMARKS) {
+    for (const l of getCity().landmarks) {
       if (!l.builder) continue
       const [x, z] = t.toLocal(l.lat, l.lon)
       const target: [number, number, number] = [x, t.heightAt(x, z) + 6, z]
