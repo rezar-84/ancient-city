@@ -16,7 +16,6 @@ is prioritised.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
-| HIER-009 | Fix City.tsx small-theatre scaenae RangeError crashing Aphrodisias & Ephesus, decouple PlanInk, and prevent Loader hang on city switch | 2 | architect | HIER-001 | In progress |
 
 ## Next
 
@@ -57,6 +56,7 @@ Newest first. Pre-Nuhut shipped milestones are summarised in `charter.md` and `a
 
 | ID | Task | Tier | Owner role | Depends on | Status | Completed |
 | --- | --- | --- | --- | --- | --- | --- |
+| HIER-009 | Fix City.tsx small-theatre scaenae RangeError crashing Aphrodisias & Ephesus, decouple PlanInk, and prevent Loader hang on city switch | 2 | architect | HIER-001 | Done | 2026-12-02 |
 | HIER-008 | Ephesus (City Pack #3): real DEM + satellite terrain, 8 UNESCO/ÖAI monuments, Map/3D/Tour/Print | 2 | product-manager | HIER-001 | Done | 2026-12-01 |
 | HIER-001 | Multi-city platform (engine + city packs, Aphrodisias Pack #2) | 1 | architect | none | Done | 2026-12-01 |
 | HIER-007 | Add GitHub Actions CI running lint, typecheck, unit tests, build, and `sdlc.py doctor` | 1 | devops-sre | none | Done | 2026-12-01 |

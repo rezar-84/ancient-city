@@ -30,6 +30,9 @@ last-reviewed: 2026-11-30
 
 <!-- New entries go here, above the older ones. -->
 
+- 2026-12-02 · HIER-009 · Fix City.tsx small-theatre scaenae RangeError crashing Aphrodisias & Ephesus, decouple PlanInk, and prevent Loader hang on city switch · effort: Lean · changed: src/scene/City.tsx, src/scene/PlanInk.tsx, src/ui/Loader.tsx (+1) · verified: 20261202T114738Z: pass lint,typecheck,unit,contract,build · commits: 46a612f
+
+
 - 2026-12-01 · HIER-008 · Ephesus (City Pack #3): real DEM + satellite terrain, 8 UNESCO/ÖAI monuments, Map/3D/Tour/Print · effort: Lean · changed: cities/ephesus/city.config.json, public/cities/ephesus/terrain/height.bin, public/cities/ephesus/terrain/meta.json (+7) · verified: 20261201T133451Z: pass lint,typecheck,unit,contract,build · commits: f280145
 
 
