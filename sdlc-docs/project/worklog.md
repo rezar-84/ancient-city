@@ -30,6 +30,12 @@ last-reviewed: 2026-11-30
 
 <!-- New entries go here, above the older ones. -->
 
+- 2026-12-02 · HIER-011 · Phase A parity: expand Aphrodisias & Ephesus monuments, scholarly fields, tours, print data, and CC Wikimedia photos · effort: Lean · changed: src/cities/aphrodisias/index.ts, src/cities/ephesus/index.ts, public/cities/aphrodisias/img/bishops-palace_1.jpg (+55) · verified: 20261202T163556Z: pass lint,typecheck,unit,contract,build · commits: b2a2c0c e600304
+
+
+- 2026-12-02 · HIER-012 · Phase B parity: signature 3D builders (Tetrapylon, curved Stadium, Library of Celsus) and Ephesus street grid · effort: Lean · changed: src/scene/generators/index.ts, src/scene/generators/monuments.ts · verified: 20261202T163431Z: pass lint,typecheck,unit,contract,build · commits: ce11fbf
+
+
 - 2026-12-02 · HIER-010 · Fix multi-city WebGL context reuse, massing vertex colors, and bake distinct ancient terrain imagery for Aphrodisias & Ephesus · effort: Lean · changed: public/cities/aphrodisias/terrain/sat_ancient.jpg, public/cities/aphrodisias/terrain/sat_ancient_2k.jpg, public/cities/ephesus/terrain/sat_ancient.jpg (+8) · verified: 20261202T132042Z: pass lint,typecheck,unit,contract,build · commits: 9988625
 
 

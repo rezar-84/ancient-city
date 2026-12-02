@@ -16,8 +16,6 @@ is prioritised.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
-| HIER-011 | Phase A parity: expand Aphrodisias & Ephesus monuments, scholarly fields, tours, print data, and CC Wikimedia photos | 2 | product-manager | HIER-001 | In progress |
-| HIER-012 | Phase B parity: signature 3D builders (Tetrapylon, curved Stadium, Library of Celsus) and Ephesus street grid | 2 | architect | HIER-001 | In progress |
 
 ## Next
 
@@ -59,6 +57,8 @@ Newest first. Pre-Nuhut shipped milestones are summarised in `charter.md` and `a
 
 | ID | Task | Tier | Owner role | Depends on | Status | Completed |
 | --- | --- | --- | --- | --- | --- | --- |
+| HIER-011 | Phase A parity: expand Aphrodisias & Ephesus monuments, scholarly fields, tours, print data, and CC Wikimedia photos | 2 | product-manager | HIER-001 | Done | 2026-12-02 |
+| HIER-012 | Phase B parity: signature 3D builders (Tetrapylon, curved Stadium, Library of Celsus) and Ephesus street grid | 2 | architect | HIER-001 | Done | 2026-12-02 |
 | HIER-010 | Fix multi-city WebGL context reuse, massing vertex colors, and bake distinct ancient terrain imagery for Aphrodisias & Ephesus | 2 | architect | HIER-001 | Done | 2026-12-02 |
 | HIER-009 | Fix City.tsx small-theatre scaenae RangeError crashing Aphrodisias & Ephesus, decouple PlanInk, and prevent Loader hang on city switch | 2 | architect | HIER-001 | Done | 2026-12-02 |
 | HIER-008 | Ephesus (City Pack #3): real DEM + satellite terrain, 8 UNESCO/ÖAI monuments, Map/3D/Tour/Print | 2 | product-manager | HIER-001 | Done | 2026-12-01 |
