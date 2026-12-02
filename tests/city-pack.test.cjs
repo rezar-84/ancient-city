@@ -324,3 +324,36 @@ test('Aphrodisias and Ephesus reconstruction renders exist for every built landm
   assert.ok(!capture.includes('content/landmarks'), 'capture must not read the Hierapolis landmark list')
   assert.ok(capture.includes('&city=${city.id}'), 'capture saves under the active city')
 })
+
+test('PrintGuide, WallMap, captureRenders, and PlaceAudio have zero static Hierapolis content imports', () => {
+  const staticHierapolisContent = /from\s+['"]\.\.\/content\/(?:landmarks|plan|timeline|images|grid|ruins|tour|viewpoints|characters|barks)['"]/
+  const files = [
+    'src/guide/PrintGuide.tsx',
+    'src/guide/WallMap.tsx',
+    'src/scene/captureRenders.ts',
+    'src/audio/PlaceAudio.tsx',
+  ]
+  for (const file of files) {
+    const src = fs.readFileSync(file, 'utf8')
+    assert.equal(staticHierapolisContent.test(src), false, `${file} must not import static Hierapolis src/content/* modules`)
+  }
+
+  const printGuideSrc = fs.readFileSync('src/guide/PrintGuide.tsx', 'utf8')
+  assert.ok(/useCity\(\)/.test(printGuideSrc), 'PrintGuide.tsx must read active city via useCity()')
+  assert.ok(/city\.eras/.test(printGuideSrc), 'PrintGuide.tsx must read city.eras')
+  assert.ok(/city\.print\?\.historicMaps/.test(printGuideSrc), 'PrintGuide.tsx must read city.print?.historicMaps')
+
+  const wallMapSrc = fs.readFileSync('src/guide/WallMap.tsx', 'utf8')
+  assert.ok(/useCity\(\)/.test(wallMapSrc), 'WallMap.tsx must read active city via useCity()')
+  assert.ok(/city\.landmarks/.test(wallMapSrc), 'WallMap.tsx must read city.landmarks')
+  assert.ok(/city\.planView/.test(wallMapSrc), 'WallMap.tsx must read city.planView')
+  assert.ok(/city\.eras/.test(wallMapSrc), 'WallMap.tsx must read city.eras')
+  assert.ok(/city\.timeline/.test(wallMapSrc), 'WallMap.tsx must read city.timeline')
+
+  const captureSrc = fs.readFileSync('src/scene/captureRenders.ts', 'utf8')
+  assert.ok(/const city = getCity\(\)/.test(captureSrc) && /city\.landmarks/.test(captureSrc), 'captureRenders.ts must read the active city\'s landmarks')
+
+  const audioSrc = fs.readFileSync('src/audio/PlaceAudio.tsx', 'utf8')
+  assert.ok(/getCity\(\)\.landmarks|\.landmarks/.test(audioSrc), 'PlaceAudio.tsx must read landmarks from active city')
+  assert.ok(/activeCity\.grid\s*&&|!t\s*\|\|\s*!ctl\s*\|\|\s*!grid/.test(audioSrc), 'PlaceAudio.tsx must guard missing city.grid')
+})
