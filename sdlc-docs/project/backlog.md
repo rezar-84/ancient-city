@@ -16,8 +16,6 @@ is prioritised.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
-| HIER-019 | Defect (S1 on macOS): `src/scene/Water.tsx` collides with `src/scene/water/` on case-insensitive filesystems, so typecheck, unit tests and build fail on Apple Silicon | 2 | architect | none | In progress |
-| HIER-015 | Per-city OSM ruin footprints and plan labels for Aphrodisias & Ephesus (`build_ruins.py --config`) | 2 | architect | HIER-011 | In progress |
 | HIER-016 | Align Aphrodisias & Ephesus landmark position, orientation and scale to OSM/satellite; fix ignored `builderOpts` keys | 2 | architect | HIER-015 | In progress |
 | HIER-017 | Monument fidelity: Tetrapylon, Stadium, Sebasteion, South Agora pool, Library of Celsus, Temple of Hadrian, Terrace Houses, sloped colonnades | 2 | architect | HIER-016 | Ready |
 | HIER-018 | Per-city 3D render capture and renders for Aphrodisias & Ephesus | 2 | architect | HIER-017 | Ready |
@@ -53,7 +51,7 @@ Valid, not now. Include the condition that would make it now.
 | ID | Task | Tier | Owner role | Depends on | Status | Becomes relevant when |
 | --- | --- | --- | --- | --- | --- | --- |
 | HIER-005 | Additional tourism languages (DE, RU, AR, ZH) beyond EN/TR | 2 | localisation | HIER-001 | Deferred | After `Lang` widening in `HIER-001` Phase 2 (`docs/proposal.md` §7) |
-| HIER-006 | On-device performance profiling on physical Apple Silicon & iOS/Android hardware | 3 | performance-engineer | none | Deferred | Before claiming 30/60 FPS hardware targets (`docs/benchmarks/walk-mode.md`) |
+| HIER-006 | On-device performance profiling on physical iOS/Android hardware and Apple Silicon walk mode (M1 desktop Explore measured 2026-12-03, `docs/benchmarks/apple-silicon.md`) | 3 | performance-engineer | none | Deferred | Before claiming 30/60 FPS targets on handsets (`docs/benchmarks/walk-mode.md`) |
 | HIER-013 | Phase C parity: ElevenLabs EN/TR narration, AI period art/portraits, and AR hero models for Aphrodisias & Ephesus | 2 | product-manager | HIER-011 | Deferred | When `ELEVENLABS_API_KEY` and image-generation budget are authorised for Pack #2 and Pack #3 |
 
 ## Done
@@ -62,6 +60,8 @@ Newest first. Pre-Nuhut shipped milestones are summarised in `charter.md` and `a
 
 | ID | Task | Tier | Owner role | Depends on | Status | Completed |
 | --- | --- | --- | --- | --- | --- | --- |
+| HIER-015 | Per-city OSM ruin footprints and plan labels for Aphrodisias & Ephesus (`build_ruins.py --config`) | 2 | architect | HIER-011 | Done | 2026-12-02 |
+| HIER-019 | Defect (S1 on macOS): `src/scene/Water.tsx` collides with `src/scene/water/` on case-insensitive filesystems, so typecheck, unit tests and build fail on Apple Silicon | 2 | architect | none | Done | 2026-12-02 |
 | HIER-014 | Fix City.tsx slope grounding for new/colonnaded builders and align Ephesus landmark coordinates onto real satellite ruins | 2 | architect | HIER-012 | Done | 2026-12-02 |
 | HIER-011 | Phase A parity: expand Aphrodisias & Ephesus monuments, scholarly fields, tours, print data, and CC Wikimedia photos | 2 | product-manager | HIER-001 | Done | 2026-12-02 |
 | HIER-012 | Phase B parity: signature 3D builders (Tetrapylon, curved Stadium, Library of Celsus) and Ephesus street grid | 2 | architect | HIER-001 | Done | 2026-12-02 |
