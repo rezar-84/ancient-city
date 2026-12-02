@@ -216,7 +216,7 @@ const landmarks: Landmark[] = [
     name: { en: 'Baths of Hadrian', tr: 'Hadrianus Hamamları' },
     lat: 37.7082,
     lon: 28.7220,
-    category: 'water',
+    category: 'leisure',
     built: 130,
     until: 620,
     period: { en: 'Hadrianic (c. AD 130)', tr: 'Hadrianus dönemi (MS 130 dol.)' },

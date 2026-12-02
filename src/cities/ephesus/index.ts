@@ -274,7 +274,7 @@ const landmarks: Landmark[] = [
     name: { en: 'Baths of Scholastika', tr: 'Skolastika Hamamları' },
     lat: 37.9386,
     lon: 27.3422,
-    category: 'water',
+    category: 'leisure',
     built: 100,
     until: 620,
     period: { en: '1st–2nd c. AD, restored c. AD 400 by Scholastika', tr: 'MS 1–2. yy, MS 400 dol. Skolastika tarafından onarıldı' },
