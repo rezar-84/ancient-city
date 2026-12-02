@@ -16,6 +16,8 @@ is prioritised.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
+| HIER-011 | Phase A parity: expand Aphrodisias & Ephesus monuments, scholarly fields, tours, print data, and CC Wikimedia photos | 2 | product-manager | HIER-001 | In progress |
+| HIER-012 | Phase B parity: signature 3D builders (Tetrapylon, curved Stadium, Library of Celsus) and Ephesus street grid | 2 | architect | HIER-001 | In progress |
 
 ## Next
 
@@ -49,6 +51,7 @@ Valid, not now. Include the condition that would make it now.
 | --- | --- | --- | --- | --- | --- | --- |
 | HIER-005 | Additional tourism languages (DE, RU, AR, ZH) beyond EN/TR | 2 | localisation | HIER-001 | Deferred | After `Lang` widening in `HIER-001` Phase 2 (`docs/proposal.md` §7) |
 | HIER-006 | On-device performance profiling on physical Apple Silicon & iOS/Android hardware | 3 | performance-engineer | none | Deferred | Before claiming 30/60 FPS hardware targets (`docs/benchmarks/walk-mode.md`) |
+| HIER-013 | Phase C parity: ElevenLabs EN/TR narration, AI period art/portraits, and AR hero models for Aphrodisias & Ephesus | 2 | product-manager | HIER-011 | Deferred | When `ELEVENLABS_API_KEY` and image-generation budget are authorised for Pack #2 and Pack #3 |
 
 ## Done
 

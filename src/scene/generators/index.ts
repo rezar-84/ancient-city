@@ -12,6 +12,7 @@ import { createWall, type WallOptions } from './walls';
 import { createLatrine, type LatrineOptions } from './latrine';
 import { createChurch, type ChurchOptions } from './church';
 import { createMassing, type MassingOptions } from './massing';
+import { createTetrapylon, createStadium, createCelsusLibrary, type TetrapylonOptions, type StadiumOptions, type CelsusLibraryOptions } from './monuments';
 export * from './theatre';
 export * from './gate';
 export * from './colonnade';
@@ -25,6 +26,7 @@ export * from './walls';
 export * from './latrine';
 export * from './church';
 export * from './massing';
+export * from './monuments';
 export type BuilderInput = Record<string, unknown>;
 /** Wall adapter accepts {points, ...WallOptions}; all other entries use their generator options. */
 export const BUILDERS: Record<string, (o?: BuilderInput) => Group> = {
@@ -45,4 +47,7 @@ export const BUILDERS: Record<string, (o?: BuilderInput) => Group> = {
   latrine: (o) => createLatrine(o as LatrineOptions),
   church: (o) => createChurch(o as ChurchOptions),
   massing: (o) => createMassing(o as MassingOptions),
+  tetrapylon: (o) => createTetrapylon(o as TetrapylonOptions),
+  stadium: (o) => createStadium(o as StadiumOptions),
+  celsusLibrary: (o) => createCelsusLibrary(o as CelsusLibraryOptions),
 };
