@@ -89,9 +89,13 @@ test('createMassing produces finite bounded geometry for unmodelled monuments', 
 })
 
 test('aphrodisiasPack enables opt-in walk mode with valid grid, characters, and in-bounds spawns', () => {
-  const { aphrodisiasPack } = loadTs('src/cities/aphrodisias/index.ts')
+  const { aphrodisiasPack } = loadTs('src/cities/aphrodisias/index.ts', (id) => {
+    if (id === './images') return loadTs('src/cities/aphrodisias/images.ts')
+    return require(id)
+  })
   assert.equal(aphrodisiasPack.capabilities.walk, true)
   assert.ok(aphrodisiasPack.grid, 'aphrodisiasPack should define a street grid')
+  assert.ok(aphrodisiasPack.landmarks.length >= 12, 'aphrodisiasPack should have >= 12 monuments')
   assert.ok(Array.isArray(aphrodisiasPack.characters) && aphrodisiasPack.characters.length >= 2)
   const { s, n, w, e } = aphrodisiasPack.bbox
   for (const ch of aphrodisiasPack.characters) {
@@ -102,7 +106,16 @@ test('aphrodisiasPack enables opt-in walk mode with valid grid, characters, and 
   const tetrapylon = aphrodisiasPack.landmarks.find((l) => l.id === 'tetrapylon')
   const sebasteion = aphrodisiasPack.landmarks.find((l) => l.id === 'sebasteion')
   assert.equal(tetrapylon?.passable, true)
+  assert.equal(tetrapylon?.builder, 'tetrapylon')
   assert.equal(sebasteion?.passable, true)
+  let photoCount = 0
+  for (const l of aphrodisiasPack.landmarks) {
+    for (const img of l.images) {
+      assert.ok(fs.existsSync(`public/cities/aphrodisias${img.src}`), `missing ${img.src}`)
+      photoCount++
+    }
+  }
+  assert.ok(photoCount >= 20, `expected >= 20 Aphrodisias photos, got ${photoCount}`)
 })
 
 test('isInsideBbox and distanceKm handle inside, boundary, outside, and invalid coordinates', () => {
@@ -132,24 +145,34 @@ test('isInsideBbox and distanceKm handle inside, boundary, outside, and invalid 
 })
 
 test('ephesusPack defines core modes, EN/TR fallbacks, and in-bounds monuments', () => {
-  const { ephesusPack } = loadTs('src/cities/ephesus/index.ts')
+  const { ephesusPack } = loadTs('src/cities/ephesus/index.ts', (id) => {
+    if (id === './images') return loadTs('src/cities/ephesus/images.ts')
+    return require(id)
+  })
   assert.equal(ephesusPack.id, 'ephesus')
   assert.equal(ephesusPack.capabilities.walk, false)
   assert.equal(ephesusPack.capabilities.print, true)
+  assert.ok(ephesusPack.grid, 'ephesusPack should define a street grid')
   assert.ok(ephesusPack.languages.includes('en'))
-  assert.ok(ephesusPack.landmarks.length >= 8)
+  assert.ok(ephesusPack.landmarks.length >= 14)
   const { s, n, w, e } = ephesusPack.bbox
+  let photoCount = 0
   for (const l of ephesusPack.landmarks) {
     assert.ok(l.lat >= s && l.lat <= n, `${l.id} lat inside bbox`)
     assert.ok(l.lon >= w && l.lon <= e, `${l.id} lon inside bbox`)
     assert.ok(l.name.en && l.summary.en, `${l.id} has English fallback`)
+    for (const img of l.images) {
+      assert.ok(fs.existsSync(`public/cities/ephesus${img.src}`), `missing ${img.src}`)
+      photoCount++
+    }
   }
+  assert.ok(photoCount >= 24, `expected >= 24 Ephesus photos, got ${photoCount}`)
 })
 
 test('every monument builder in Aphrodisias and Ephesus builds cleanly without throwing (including small odeons)', async () => {
   const THREE = await import('three')
-  const { aphrodisiasPack } = loadTs('src/cities/aphrodisias/index.ts')
-  const { ephesusPack } = loadTs('src/cities/ephesus/index.ts')
+  const { aphrodisiasPack } = loadTs('src/cities/aphrodisias/index.ts', (id) => id === './images' ? loadTs('src/cities/aphrodisias/images.ts') : require(id))
+  const { ephesusPack } = loadTs('src/cities/ephesus/index.ts', (id) => id === './images' ? loadTs('src/cities/ephesus/images.ts') : require(id))
   const { theatreScaenaeDetail } = loadTs('src/scene/generators/house.ts', (id) => {
     if (id === 'three') return THREE
     if (id === '../materials') {
@@ -198,5 +221,29 @@ test('all city packs ship distinct sat_ancient*.jpg textures (never missing or b
       assert.ok(fs.existsSync(`${dir}/${ancient}`), `${dir}/${ancient} must exist`)
       assert.notEqual(sha(`${dir}/${modern}`), sha(`${dir}/${ancient}`), `${dir}/${ancient} must differ from ${modern}`)
     }
+  }
+})
+
+test('signature Phase B builders (tetrapylon, stadium, celsusLibrary) produce finite bounded geometry', async () => {
+  const THREE = await import('three')
+  const bufUtils = await import('three/examples/jsm/utils/BufferGeometryUtils.js')
+  const materials = loadTs('src/scene/materials.ts', (id) => {
+    if (id === 'three') return THREE
+    if (id === 'three/examples/jsm/utils/BufferGeometryUtils.js') return bufUtils
+    return require(id)
+  })
+  const { createTetrapylon, createStadium, createCelsusLibrary } = loadTs('src/scene/generators/monuments.ts', (id) => {
+    if (id === 'three') return THREE
+    if (id === '../materials') return materials
+    return require(id)
+  })
+  for (const [name, group] of [
+    ['tetrapylon', createTetrapylon()],
+    ['stadium', createStadium()],
+    ['celsusLibrary', createCelsusLibrary()],
+  ]) {
+    const box = new THREE.Box3().setFromObject(group)
+    assert.ok(Number.isFinite(box.min.x) && Number.isFinite(box.max.y), `${name} has finite bounds`)
+    assert.ok(box.max.y > 8, `${name} height > 8 m (got ${box.max.y})`)
   }
 })
