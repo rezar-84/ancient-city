@@ -224,28 +224,57 @@ test('all city packs ship distinct sat_ancient*.jpg textures (never missing or b
   }
 })
 
-test('signature Phase B builders (tetrapylon, stadium, celsusLibrary) produce finite bounded geometry', async () => {
+test('signature monument builders produce finite geometry at the requested footprint', async () => {
   const THREE = await import('three')
   const bufUtils = await import('three/examples/jsm/utils/BufferGeometryUtils.js')
-  const materials = loadTs('src/scene/materials.ts', (id) => {
+  const three = (id) => {
     if (id === 'three') return THREE
     if (id === 'three/examples/jsm/utils/BufferGeometryUtils.js') return bufUtils
     return require(id)
-  })
-  const { createTetrapylon, createStadium, createCelsusLibrary } = loadTs('src/scene/generators/monuments.ts', (id) => {
-    if (id === 'three') return THREE
-    if (id === '../materials') return materials
-    return require(id)
-  })
-  for (const [name, group] of [
-    ['tetrapylon', createTetrapylon()],
-    ['stadium', createStadium()],
-    ['celsusLibrary', createCelsusLibrary()],
-  ]) {
-    const box = new THREE.Box3().setFromObject(group)
-    assert.ok(Number.isFinite(box.min.x) && Number.isFinite(box.max.y), `${name} has finite bounds`)
-    assert.ok(box.max.y > 8, `${name} height > 8 m (got ${box.max.y})`)
   }
+  const materials = loadTs('src/scene/materials.ts', three)
+  const vegetation = loadTs('src/scene/generators/vegetation.ts', three)
+  const m = loadTs('src/scene/generators/monuments.ts', (id) => {
+    if (id === '../materials') return materials
+    if (id === './vegetation') return vegetation
+    return three(id)
+  })
+  const size = (group) => {
+    const box = new THREE.Box3().setFromObject(group)
+    for (const v of [box.min, box.max]) assert.ok(Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z), `${group.name} has finite bounds`)
+    return { box, x: box.max.x - box.min.x, y: box.max.y, z: box.max.z - box.min.z }
+  }
+  const near = (actual, expected, tolerance, what) => assert.ok(Math.abs(actual - expected) <= tolerance, `${what}: expected about ${expected}, got ${actual.toFixed(1)}`)
+
+  const tetrapylon = size(m.createTetrapylon({ span: 12.5, columnHeight: 7.4 }))
+  near(tetrapylon.x, 14.9, 1.5, 'tetrapylon plan width'); assert.ok(tetrapylon.y > 10, 'tetrapylon rises above its columns')
+
+  const stadium = size(m.createStadium({ length: 270, width: 60, height: 9, tiers: 30, trackWidth: 31 }))
+  near(stadium.x, 270, 6, 'stadium length'); near(stadium.z, 60, 6, 'stadium width'); near(stadium.y, 10.2, 1, 'stadium rim height')
+
+  const sebasteion = size(m.createSebasteion({ length: 76, wayWidth: 14, storeyHeight: 4, porticoDepth: 5 }))
+  near(sebasteion.z, 96, 4, 'sebasteion length with propylon and temple'); near(sebasteion.x, 26, 3, 'sebasteion width')
+  assert.ok(sebasteion.y >= 12, 'sebasteion porticoes stand three storeys')
+
+  const pool = m.createPoolAgora({ length: 215, width: 69, poolLength: 170, poolWidth: 30, trees: 14 })
+  near(size(pool).x, 215, 2, 'pool agora length'); near(size(pool).z, 69, 2, 'pool agora width')
+  const water = pool.children.find((c) => c.name === 'water')
+  assert.ok(water, 'pool agora has a water surface')
+  const wb = new THREE.Box3().setFromObject(water)
+  near(wb.max.x - wb.min.x, 170, 1, 'pool length'); near(wb.max.z - wb.min.z, 30, 1, 'pool width')
+  assert.ok(pool.children.some((c) => c.name === 'palm-fronds'), 'pool agora is planted')
+  assert.ok(!m.createPoolAgora({ trees: 0 }).children.some((c) => c.name === 'palm-fronds'), 'trees: 0 leaves it unplanted')
+
+  const library = size(m.createCelsusLibrary({ width: 21, depth: 16, height: 16.5 }))
+  near(library.y, 16.5, 0.6, 'library facade height'); near(library.box.max.z, 8 + 9 * 0.4, 0.1, 'nine-step stair projects in front of the podium')
+
+  const temple = size(m.createArcuatedTemple({ width: 10, depth: 10, columnHeight: 5.2 }))
+  near(temple.x, 12, 1.5, 'arcuated temple width'); assert.ok(temple.y > 7.5, 'pediment rises over the arch')
+
+  const terraces = size(m.createTerraceHouses({ width: 56, depth: 96, rise: 12.8, terraces: 3 }))
+  near(terraces.x, 56, 1, 'terrace houses width'); near(terraces.z, 96, 1, 'terrace houses depth')
+  assert.ok(terraces.y > 12.8 / 2 + 5, 'top terrace houses stand above the upper slope')
+  assert.ok(terraces.box.min.y < -12.8 / 2 - 2, 'retaining walls reach below the lower slope')
 })
 
 test('Aphrodisias and Ephesus ship OSM ruin footprints and labels inside their terrain bbox', () => {

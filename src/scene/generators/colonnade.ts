@@ -5,10 +5,12 @@ export interface ColonnadedStreetOptions {
   length?: number; carriagewayWidth?: number; porticoDepth?: number; columnHeight?: number; spacing?: number
   /** true where the shop wall should be left out (local x, z of the back wall), e.g. where a monument opens onto the street */
   open?: (x: number, z: number) => boolean
+  /** which porticoes to build: -1 is the -X side, 1 the +X side (default both) */
+  sides?: Array<-1 | 1>
 }
 /** Z-aligned 300m street, 14m carriageway, 6m side porticoes, 6m columns at ~3.5m spacing. */
 export function createColonnadedStreet(o: ColonnadedStreetOptions = {}): THREE.Group {
-  const { length: l = 300, carriagewayWidth: w = 14, porticoDepth: d = 6, columnHeight: h = 6, spacing = 3.5, open } = o;
+  const { length: l = 300, carriagewayWidth: w = 14, porticoDepth: d = 6, columnHeight: h = 6, spacing = 3.5, open, sides = [-1, 1] } = o;
   const b = new Building('Colonnaded Street'); b.foundation(w + 2 * d, l);
   b.box('travertine', w, 0.16, l);
   const placements: Placement[] = [], bays = Math.max(1, Math.round(l / spacing)), pitch = l / bays;
@@ -31,7 +33,7 @@ export function createColonnadedStreet(o: ColonnadedStreetOptions = {}): THREE.G
       b.box('ground', 0.08, 2.5, doorW - 0.12, backX - inSign * 0.24, 0.38 + 1.25, doorZ);
     }
   };
-  for (const side of [-1, 1]) {
+  for (const side of sides) {
     const backX = side * (w / 2 + d);
     b.box('limestone', d, 0.35, l, side * (w / 2 + d / 2));
     for (let i = 0; i <= bays; i++) {
@@ -81,6 +83,7 @@ export function createColonnadedStreet(o: ColonnadedStreetOptions = {}): THREE.G
     // Stylobate curb + recessed storm gutter channel along the carriageway edge
     b.box('limestone', 0.32, 0.24, l, side * (w / 2 - 0.16), 0.2);
     b.box('limestone', 0.28, 0.05, l, side * (w / 2 - 0.48), 0.135);
+    if (!sides.includes(side as -1 | 1)) continue;
     b.box('marble', 1.1, 0.16, l, side * (w / 2 + 0.5), h + 0.72);
     for (let z = -l / 2 + pitch; z < l / 2; z += pitch * 4) {
       const x = side * (w / 2 + d - 0.7);

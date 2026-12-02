@@ -12,7 +12,11 @@ import { createWall, type WallOptions } from './walls';
 import { createLatrine, type LatrineOptions } from './latrine';
 import { createChurch, type ChurchOptions } from './church';
 import { createMassing, type MassingOptions } from './massing';
-import { createTetrapylon, createStadium, createCelsusLibrary, type TetrapylonOptions, type StadiumOptions, type CelsusLibraryOptions } from './monuments';
+import {
+  createTetrapylon, createStadium, createCelsusLibrary, createSebasteion, createPoolAgora, createArcuatedTemple, createTerraceHouses,
+  type TetrapylonOptions, type StadiumOptions, type CelsusLibraryOptions, type SebasteionOptions, type PoolAgoraOptions,
+  type ArcuatedTempleOptions, type TerraceHousesOptions,
+} from './monuments';
 export * from './theatre';
 export * from './gate';
 export * from './colonnade';
@@ -50,4 +54,8 @@ export const BUILDERS: Record<string, (o?: BuilderInput) => Group> = {
   tetrapylon: (o) => createTetrapylon(o as TetrapylonOptions),
   stadium: (o) => createStadium(o as StadiumOptions),
   celsusLibrary: (o) => createCelsusLibrary(o as CelsusLibraryOptions),
+  sebasteion: (o) => createSebasteion(o as SebasteionOptions),
+  poolAgora: (o) => createPoolAgora(o as PoolAgoraOptions),
+  arcuatedTemple: (o) => createArcuatedTemple(o as ArcuatedTempleOptions),
+  terraceHouses: (o) => createTerraceHouses(o as TerraceHousesOptions),
 };

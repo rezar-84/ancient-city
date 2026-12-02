@@ -191,6 +191,12 @@ ${water ? '' : 'roughnessFactor = clamp(roughnessFactor + (vnoise(vW.xz * 1.7 + 
   }
 }
 
+/** Builders whose own foundations absorb the slope: they stand at the terrain height under their centre. */
+const GROUND_AT_CENTRE = new Set([
+  'frontinusGate', 'byzantineGate', 'temple', 'celsusLibrary', 'tetrapylon', 'stadium', 'nymphaeum', 'colonnadedStreet',
+  'sebasteion', 'poolAgora', 'arcuatedTemple', 'terraceHouses',
+])
+
 interface Piece { obj: THREE.Object3D; built: number; until?: number; id?: string; flatten: boolean }
 
 /** Lowest terrain height under a rectangular footprint (so foundations never float). */
@@ -256,16 +262,7 @@ export function City({ terrain }: { terrain: Terrain }) {
           ? terrain.heightAt(x, z) - Number(l.builderOpts.sink)
           : groundUnder(terrain, x, z, r)
       if (l.groundOffset === undefined) {
-        if (
-          l.builder === 'frontinusGate' ||
-          l.builder === 'byzantineGate' ||
-          l.builder === 'temple' ||
-          l.builder === 'celsusLibrary' ||
-          l.builder === 'tetrapylon' ||
-          l.builder === 'stadium' ||
-          l.builder === 'nymphaeum' ||
-          l.builder === 'colonnadedStreet'
-        ) {
+        if (GROUND_AT_CENTRE.has(l.builder)) {
           baseY = terrain.heightAt(x, z)
         } else if (l.builder === 'agora' || l.builder === 'baths') {
           baseY = terrain.heightAt(x, z) + 0.8
@@ -296,13 +293,13 @@ export function City({ terrain }: { terrain: Terrain }) {
       registerFootprint(new THREE.Box3(new THREE.Vector3(-halfW, 0, -halfD), new THREE.Vector3(halfW, height, halfD)), px, pz, 0, l.id, l.built, l.until, !!l.passable)
     }
     // colonnaded streets: precompute segment axes so adjacent sections keep intersecting porticoes clear
-    const colSegs: Array<{ ax: number; az: number; dx: number; dz: number; len: number; built: number; until?: number }> = []
+    const colSegs: Array<{ ax: number; az: number; dx: number; dz: number; len: number; built: number; until?: number; w: number; d: number; sides?: Array<-1 | 1> }> = []
     for (const st of city.plan.streets.filter((s) => s.colonnade)) {
       for (let i = 1; i < st.line.length; i++) {
         const [ax, az] = terrain.toLocal(...st.line[i - 1])
         const [bx, bz] = terrain.toLocal(...st.line[i])
         const len = Math.hypot(bx - ax, bz - az)
-        if (len > 0.1) colSegs.push({ ax, az, dx: (bx - ax) / len, dz: (bz - az) / len, len, built: st.built ?? 80, until: st.until })
+        if (len > 0.1) colSegs.push({ ax, az, dx: (bx - ax) / len, dz: (bz - az) / len, len, built: st.built ?? 80, until: st.until, w: st.carriageway ?? 14, d: st.portico ?? 6, sides: st.porticoSide ? [st.porticoSide === 'left' ? 1 : -1] : undefined })
       }
     }
     colSegs.forEach((seg, segIdx) => {
@@ -316,7 +313,7 @@ export function City({ terrain }: { terrain: Terrain }) {
         // leave the shop wall out where a monument stands behind the portico or another street stretch crosses
         const open = (lx: number, lz: number) => {
           const wx = cx + lx * cr + lz * sr, wz = cz - lx * sr + lz * cr
-          const isBackWall = Math.abs(lx) > 10
+          const isBackWall = Math.abs(lx) > seg.w / 2 + seg.d - 3
           if (isBackWall && MONUMENT_FOOTPRINTS.some((f) => f.contains(wx, wz, 0.8))) return true
           return colSegs.some((other, oi) => {
             if (oi === segIdx) return false
@@ -326,7 +323,7 @@ export function City({ terrain }: { terrain: Terrain }) {
             return isBackWall ? perp < 12.8 : (perp < 6.8 || (perp > 8.1 && perp < 12.5))
           })
         }
-        const g = createColonnadedStreet({ length: len / parts + 0.5, open })
+        const g = createColonnadedStreet({ length: len / parts + 0.5, carriagewayWidth: seg.w, porticoDepth: seg.d, open, sides: seg.sides })
         // Match the height of both road ends. A level foundation at the
         // midpoint presents a vertical face across the gateway on a slope.
         const y0 = terrain.heightAt(ax + (bx - ax) * t0, az + (bz - az) * t0)

@@ -3,7 +3,13 @@ import type { L10n } from './types'
 type LL = [number, number] // [lat, lon]
 
 export interface PlanZone { id: string; kind: 'necropolis' | 'travertine' | 'sacred' | 'civic'; label?: L10n; poly: LL[] }
-export interface PlanStreet { line: LL[]; main?: boolean; colonnade?: boolean; built?: number; until?: number }
+export interface PlanStreet {
+  line: LL[]; main?: boolean; colonnade?: boolean; built?: number; until?: number
+  /** Colonnaded streets only: carriageway width and portico depth in metres (default 14 and 6). */
+  carriageway?: number; portico?: number
+  /** build the portico on one side only, seen walking along `line` from its first point (default both) */
+  porticoSide?: 'left' | 'right'
+}
 
 /**
  * Schematic archaeological plan. Geometry traced from OpenStreetMap (archaeological mapping of the
