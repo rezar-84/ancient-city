@@ -30,6 +30,9 @@ last-reviewed: 2026-11-30
 
 <!-- New entries go here, above the older ones. -->
 
+- 2026-12-02 · HIER-010 · Fix multi-city WebGL context reuse, massing vertex colors, and bake distinct ancient terrain imagery for Aphrodisias & Ephesus · effort: Lean · changed: public/cities/aphrodisias/terrain/sat_ancient.jpg, public/cities/aphrodisias/terrain/sat_ancient_2k.jpg, public/cities/ephesus/terrain/sat_ancient.jpg (+8) · verified: 20261202T132042Z: pass lint,typecheck,unit,contract,build · commits: 9988625
+
+
 - 2026-12-02 · HIER-009 · Fix City.tsx small-theatre scaenae RangeError crashing Aphrodisias & Ephesus, decouple PlanInk, and prevent Loader hang on city switch · effort: Lean · changed: src/scene/City.tsx, src/scene/PlanInk.tsx, src/ui/Loader.tsx (+1) · verified: 20261202T114738Z: pass lint,typecheck,unit,contract,build · commits: 46a612f
 
 
