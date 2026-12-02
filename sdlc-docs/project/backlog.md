@@ -16,6 +16,7 @@ is prioritised.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
+| HIER-014 | Fix City.tsx slope grounding for new/colonnaded builders and align Ephesus landmark coordinates onto real satellite ruins | 2 | architect | HIER-012 | In progress |
 
 ## Next
 

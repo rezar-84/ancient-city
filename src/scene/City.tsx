@@ -256,7 +256,16 @@ export function City({ terrain }: { terrain: Terrain }) {
           ? terrain.heightAt(x, z) - Number(l.builderOpts.sink)
           : groundUnder(terrain, x, z, r)
       if (l.groundOffset === undefined) {
-        if (l.builder === 'frontinusGate' || l.builder === 'byzantineGate' || l.builder === 'temple') {
+        if (
+          l.builder === 'frontinusGate' ||
+          l.builder === 'byzantineGate' ||
+          l.builder === 'temple' ||
+          l.builder === 'celsusLibrary' ||
+          l.builder === 'tetrapylon' ||
+          l.builder === 'stadium' ||
+          l.builder === 'nymphaeum' ||
+          l.builder === 'colonnadedStreet'
+        ) {
           baseY = terrain.heightAt(x, z)
         } else if (l.builder === 'agora' || l.builder === 'baths') {
           baseY = terrain.heightAt(x, z) + 0.8
