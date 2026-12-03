@@ -30,6 +30,9 @@ last-reviewed: 2026-11-30
 
 <!-- New entries go here, above the older ones. -->
 
+- 2026-12-03 · HIER-021 · Fix mobile UI/UX overlaps, safe-area insets, touch targets, popover dismissal, and attribution visibility · effort: Lean · changed: src/ar/ARViewer.tsx, src/index.css, src/modes/Tour.tsx (+8) · verified: 20261203T200244Z: pass lint,typecheck,unit,contract,build · commits: ea15d0f
+
+
 - 2026-12-03 · HIER-013 · Phase C parity: ElevenLabs EN/TR narration, AI period art/portraits, and AR hero models for Aphrodisias & Ephesus + multi-city pipelines · effort: Lean · changed: public/cities/aphrodisias/audio/characters/asklepiodotos-bishops-palace-en.mp3, public/cities/aphrodisias/audio/characters/asklepiodotos-bishops-palace-tr.mp3, public/cities/aphrodisias/audio/characters/asklepiodotos-bouleuterion-en.mp3 (+148) · verified: 20261203T084038Z: pass lint,typecheck,unit,contract,build · commits: d944dfc 9a7b0a6 e5f4e67 0c77876
 
 
