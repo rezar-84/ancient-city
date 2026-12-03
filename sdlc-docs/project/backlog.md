@@ -16,6 +16,7 @@ is prioritised.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
+| HIER-013 | Phase C parity: ElevenLabs EN/TR narration, AI period art/portraits, and AR hero models for Aphrodisias & Ephesus + multi-city pipelines | 2 | product-manager | HIER-011 | In progress |
 
 ## Next
 
@@ -49,7 +50,6 @@ Valid, not now. Include the condition that would make it now.
 | --- | --- | --- | --- | --- | --- | --- |
 | HIER-005 | Additional tourism languages (DE, RU, AR, ZH) beyond EN/TR | 2 | localisation | HIER-001 | Deferred | After `Lang` widening in `HIER-001` Phase 2 (`docs/proposal.md` §7) |
 | HIER-006 | On-device performance profiling on physical iOS/Android hardware and Apple Silicon walk mode (M1 desktop Explore measured 2026-12-03, `docs/benchmarks/apple-silicon.md`) | 3 | performance-engineer | none | Deferred | Before claiming 30/60 FPS targets on handsets (`docs/benchmarks/walk-mode.md`) |
-| HIER-013 | Phase C parity: ElevenLabs EN/TR narration, AI period art/portraits, and AR hero models for Aphrodisias & Ephesus | 2 | product-manager | HIER-011 | Deferred | When `ELEVENLABS_API_KEY` and image-generation budget are authorised for Pack #2 and Pack #3 |
 
 ## Done
 
