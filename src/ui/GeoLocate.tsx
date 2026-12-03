@@ -156,7 +156,13 @@ export function GeoLocateButton({ compact = false }: { compact?: boolean }) {
         <span>{watching ? t('geoStop') : t('youAreHere')}</span>
       </button>
       {notice && (
-        <div role="status" className="glass absolute right-0 top-12 z-50 w-60 rounded-xl border border-gold/30 px-3 py-2 text-xs text-travertine shadow-lg">
+        <div
+          role="status"
+          className={
+            'glass absolute z-50 rounded-xl border border-gold/30 px-3 py-2 text-xs text-travertine shadow-lg ' +
+            (compact ? 'left-0 top-full mt-2 w-[min(80vw,280px)]' : 'right-0 top-12 w-60')
+          }
+        >
           {notice}
         </div>
       )}

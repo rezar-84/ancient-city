@@ -108,18 +108,20 @@ export function TourOverlay() {
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[34vh] bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col items-center px-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-center sm:px-4 sm:pb-6">
         <p className="text-[11px] uppercase tracking-[0.3em] text-gold">{index + 1} / {TOUR.length} · {step.title[lang]}</p>
-        <p key={index + lang} className="mt-2 max-w-3xl font-serif text-base leading-relaxed sm:mt-3 sm:text-xl text-white drop-shadow-[0_2px_8px_rgba(0,0,0,.8)] sm:text-[26px] animate-[fadeIn_.8s_ease]">
+        <p key={index + lang} className="mt-2 max-w-3xl font-serif text-base leading-relaxed text-white drop-shadow-[0_2px_8px_rgba(0,0,0,.8)] sm:mt-3 sm:text-[26px] animate-[fadeIn_.8s_ease]">
           {line}
         </p>
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2 sm:mt-5">
-          <button className="glass btn-ghost" onClick={() => s.setTour(Math.max(0, index - 1))} disabled={index === 0}>← {t('prev')}</button>
-          <button className="btn-gold min-w-[110px] justify-center" onClick={() => s.setTourPlaying(!playing)}>{playing ? '❚❚ ' + t('pause') : '▶ ' + t('play')}</button>
-          <button className="glass btn-ghost" onClick={() => s.setTour(Math.min(TOUR.length - 1, index + 1))} disabled={index === TOUR.length - 1}>{t('next')} →</button>
-          <button className="glass btn-ghost" onClick={exit}>✕ {t('exitTour')}</button>
+          <button className="glass btn-ghost min-h-11 sm:min-h-0" onClick={() => s.setTour(Math.max(0, index - 1))} disabled={index === 0}>← {t('prev')}</button>
+          <button className="btn-gold min-h-11 min-w-[110px] justify-center sm:min-h-0" onClick={() => s.setTourPlaying(!playing)}>{playing ? '❚❚ ' + t('pause') : '▶ ' + t('play')}</button>
+          <button className="glass btn-ghost min-h-11 sm:min-h-0" onClick={() => s.setTour(Math.min(TOUR.length - 1, index + 1))} disabled={index === TOUR.length - 1}>{t('next')} →</button>
+          <button className="glass btn-ghost min-h-11 sm:min-h-0" onClick={exit}>✕ {t('exitTour')}</button>
         </div>
-        <div className="mt-4 flex gap-1.5">
+        <div className="mt-2 flex items-center gap-1">
           {TOUR.map((_, i) => (
-            <button key={i} onClick={() => s.setTour(i)} className={'h-1.5 rounded-full transition-all ' + (i === index ? 'w-8 bg-gold' : i < index ? 'w-3 bg-white/70' : 'w-3 bg-white/25')} aria-label={`step ${i + 1}`} />
+            <button key={i} onClick={() => s.setTour(i)} className="flex items-center px-0.5 py-2" aria-label={`step ${i + 1}`}>
+              <span className={'block h-1.5 rounded-full transition-all ' + (i === index ? 'w-8 bg-gold' : i < index ? 'w-3 bg-white/70' : 'w-3 bg-white/25')} />
+            </button>
           ))}
         </div>
       </div>

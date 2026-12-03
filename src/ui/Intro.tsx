@@ -16,25 +16,32 @@ export function Intro() {
   return (
     <div
       className={
-        'pointer-events-none absolute inset-0 flex flex-col items-center justify-end pb-[150px] text-center transition-opacity duration-1000 sm:pb-[12vh] ' +
+        'pointer-events-none absolute inset-0 flex flex-col items-center justify-end pb-[max(6.25rem,calc(env(safe-area-inset-bottom)+5.25rem))] pt-24 text-center transition-opacity duration-1000 sm:pb-[12vh] sm:pt-20 ' +
         (hidden ? 'opacity-0' : 'opacity-100')
       }
       style={{ background: 'radial-gradient(ellipse at 50% 30%, transparent 30%, rgba(20,14,9,.75) 100%)' }}
       aria-hidden={hidden}
     >
-      <div className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] pointer-events-auto flex items-center gap-2 sm:right-5 sm:top-5">{!hidden && <><SoundMenu /><LangSwitch /></>}</div>
-      {!hidden && CITY_LIST.length > 1 && (
-        <div className="pointer-events-auto absolute left-3 top-[max(0.75rem,env(safe-area-inset-top))] flex items-center gap-1 rounded-full glass p-1 text-xs sm:left-5 sm:top-5">
-          {CITY_LIST.map((c) => (
-            <button
-              key={c.id}
-              aria-pressed={c.id === city.id}
-              className={(c.id === city.id ? 'btn-active' : 'btn-ghost') + ' px-3 py-1'}
-              onClick={() => { if (c.id !== city.id) window.location.hash = cityHash(c.id) }}
-            >
-              {pickL10n(c.name, lang)}
-            </button>
-          ))}
+      {!hidden && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-wrap items-center justify-between gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-5 sm:pt-5">
+          {CITY_LIST.length > 1 ? (
+            <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-full glass p-1 text-xs">
+              {CITY_LIST.map((c) => (
+                <button
+                  key={c.id}
+                  aria-pressed={c.id === city.id}
+                  className={(c.id === city.id ? 'btn-active' : 'btn-ghost') + ' min-h-9 px-3 py-1 sm:min-h-0'}
+                  onClick={() => { if (c.id !== city.id) window.location.hash = cityHash(c.id) }}
+                >
+                  {pickL10n(c.name, lang)}
+                </button>
+              ))}
+            </div>
+          ) : <span />}
+          <div className="pointer-events-auto ml-auto flex items-center gap-2">
+            <SoundMenu />
+            <LangSwitch />
+          </div>
         </div>
       )}
       <p className="mb-3 max-w-[22rem] px-6 font-sans text-[10px] uppercase leading-relaxed tracking-[0.25em] text-gold sm:max-w-none sm:text-xs sm:tracking-[0.35em]">{pickL10n(city.tagline, lang)}</p>

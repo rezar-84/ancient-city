@@ -56,7 +56,7 @@ export function PlanOverlay() {
       </div>
 
       {historicMaps.length > 0 && (
-        <button className="glass btn-ghost absolute left-2.5 top-14 z-10 text-xs sm:left-4 sm:top-20 sm:text-sm md:left-72" onClick={() => setMaps(true)}>🗺 {t('historicMaps')} · {historicMaps.length}</button>
+        <button className="glass btn-ghost absolute right-2.5 top-[calc(max(0.625rem,env(safe-area-inset-top))+54px)] z-20 min-h-11 text-xs sm:left-4 sm:right-auto sm:top-20 sm:min-h-0 sm:text-sm md:left-72" onClick={() => setMaps(true)}>🗺 {t('historicMaps')} · {historicMaps.length}</button>
       )}
       {maps && <Lightbox items={historicMaps} index={0} onClose={() => setMaps(false)} />}
 

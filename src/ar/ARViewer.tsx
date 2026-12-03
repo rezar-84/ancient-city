@@ -22,12 +22,12 @@ export default function ARViewer() {
   const close = () => useApp.getState().setAR(false)
   return (
     <div className="absolute inset-0 z-50 flex flex-col bg-[#16100b]/95 backdrop-blur">
-      <div className="flex items-center justify-between p-4">
+      <div className="flex items-center justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))]">
         <div>
           <p className="text-[11px] uppercase tracking-[0.25em] text-gold">AR · 3D</p>
           <h2 className="font-display text-xl">{pickL10n(l.name, lang)}</h2>
         </div>
-        <button className="btn-ghost text-lg" onClick={close} aria-label={t('close')}>✕</button>
+        <button className="btn-ghost h-11 w-11 shrink-0 justify-center p-0 text-lg" onClick={close} aria-label={t('close')}>✕</button>
       </div>
       <div className="relative min-h-0 flex-1">
         {createElement('model-viewer', {
@@ -54,7 +54,7 @@ export default function ARViewer() {
           createElement('button', { slot: 'ar-button', className: 'btn-gold absolute bottom-6 left-1/2 -translate-x-1/2 px-6 py-3 text-base' }, '◈ ' + t('ar')),
         )}
       </div>
-      <p className="p-3 text-center text-[11px] text-travertine/50">{l.model.credit}</p>
+      <p className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-[11px] text-travertine/50">{l.model.credit}</p>
     </div>
   )
 }
