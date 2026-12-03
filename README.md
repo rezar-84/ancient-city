@@ -66,9 +66,9 @@ Run the scripts from the project root. Python scripts run as `python3 -I`, TypeS
 | `scripts/bake_terrain.py` | `public/terrain/`: AWS Terrarium heights and Esri imagery |
 | `scripts/build_ruins.py --config cities/<id>/city.config.json` | the city's ruins module (`src/content/ruins.ts`, `src/cities/<id>/ruins.ts`), from OpenStreetMap archaeological mapping in `research/geo/` |
 | `scripts/bake_runtime_textures.ts`, `scripts/bake_ancient_texture.py` | Material and terrain textures |
-| `scripts/ar/theatre_ar.ts` | `public/models/theatre.glb` and `.usdz` for AR |
-| `scripts/tts_elevenlabs.ts [--only=id,…] [--force]` | Landmark and tour narration in `public/audio/{en,tr}`, and `src/content/audio.ts` |
-| `scripts/characters_elevenlabs.ts` | Character intros and reflections in `public/audio/characters` |
+| `scripts/export_models.ts --city=<id>\|all [--dry-run]` | Each city's AR hero model, `public/cities/<id>/models/*.glb` and `.usdz` (builders in `scripts/ar/`: theatre, Tetrapylon, Library of Celsus) |
+| `scripts/tts_elevenlabs.ts --city=<id>\|all [--only=id,…] [--force] [--dry-run] [--manifest]` | Landmark and tour narration in `public/cities/<id>/audio/{en,tr}`, and the city's manifest (`src/content/audio.ts` for Hierapolis, `src/cities/<id>/audio.ts` otherwise) |
+| `scripts/characters_elevenlabs.ts --city=<id>\|all [--only=prefix,…] [--force] [--dry-run]` | Character intros and reflections in `public/cities/<id>/audio/characters` |
 | `scripts/barks_elevenlabs.ts` | Townspeople lines in `public/audio/barks` |
 
 The research pack (sources, GeoJSON, DEM, image manifest) is in `research/`. See `research/SUMMARY.md`.

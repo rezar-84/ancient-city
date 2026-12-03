@@ -6,10 +6,12 @@
  * - Every landmark has valid coordinates inside bbox, English name/summary, and no duplicate IDs
  * - Every tour step referencing a landmark points to an existing landmark ID
  * - Every local asset referenced by landmarks/print exists on disk
+ * - Every narration clip (landmark and tour stop), period painting, character portrait and AR model (glb/usdz) a pack
+ *   references exists on disk; an AR .glb stays within the mobile size ceiling; capabilities.ar needs a model
  * - Every builderOpts key is one its shared builder actually reads (src/scene/builderOptions.ts)
  * - Capabilities consistency: walk === true requires characters; walk === false is allowed without characters
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import vm from 'node:vm'
 import ts from 'typescript'
@@ -46,6 +48,45 @@ function resolvePublicPath(assetBase, p) {
   if (SHARED_PREFIXES.some((s) => p.startsWith(s))) return join('public', p)
   if (assetBase && p.startsWith(assetBase + '/')) return join('public', p)
   return join('public', assetBase || '', p)
+}
+
+/** Hard ceiling for an AR hero .glb (the export target is 5 MB; see docs/research/multi-city-assets.md §3.2). */
+export const AR_GLB_MAX_BYTES = 6.5e6
+
+/**
+ * Media a pack references beyond photos and renders: narration, period art, portraits and AR models.
+ * Only what the pack names is checked, so a pack without narration or art yet is valid. `io` is injectable for tests.
+ */
+export function checkPackMedia(pack, io = { exists: existsSync, size: (p) => statSync(p).size }) {
+  const errors = [], id = pack.id
+  const missing = (kind, ref, owner) => {
+    const fp = resolvePublicPath(pack.assetBase, ref)
+    if (fp && !io.exists(fp)) { errors.push(`${id}: missing ${kind} ${fp} for '${owner}'`); return null }
+    return fp
+  }
+  let models = 0
+  for (const l of pack.landmarks ?? []) {
+    for (const a of Object.values(l.audio ?? {})) missing('audio', a, l.id)
+    for (const a of l.paintings ?? []) missing('art', a, l.id)
+    if (l.model) {
+      models++
+      if (!l.model.glb) errors.push(`${id}: landmark '${l.id}' has a model without a glb`)
+      const glb = missing('AR model', l.model.glb, l.id)
+      if (glb && io.size(glb) > AR_GLB_MAX_BYTES) {
+        errors.push(`${id}: AR model ${glb} is ${(io.size(glb) / 1e6).toFixed(2)} MB, over the ${AR_GLB_MAX_BYTES / 1e6} MB ceiling`)
+      }
+      if (l.model.usdz) missing('AR model', l.model.usdz, l.id)
+      if (!l.model.credit) errors.push(`${id}: landmark '${l.id}' model has no credit line`)
+    }
+  }
+  for (const step of pack.tour ?? []) {
+    for (const a of Object.values(step.audio ?? {})) missing('audio', a, `tour step ${step.id}`)
+  }
+  for (const c of pack.characters ?? []) {
+    if (c.portrait) missing('portrait', c.portrait, `character ${c.id}`)
+  }
+  if (pack.capabilities?.ar && models === 0) errors.push(`${id}: capabilities.ar is true but no landmark has a model`)
+  return errors
 }
 
 export function validateCityPack(cityId) {
@@ -115,10 +156,6 @@ export function validateCityPack(cityId) {
         const fp = resolvePublicPath(pack.assetBase, r)
         if (fp && !existsSync(fp)) errors.push(`${cityId}: missing render ${fp} for '${l.id}'`)
       }
-      for (const a of Object.values(l.audio ?? {})) {
-        const fp = resolvePublicPath(pack.assetBase, a)
-        if (fp && !existsSync(fp)) errors.push(`${cityId}: missing audio ${fp} for '${l.id}'`)
-      }
     }
   }
 
@@ -135,6 +172,8 @@ export function validateCityPack(cityId) {
       }
     }
   }
+
+  errors.push(...checkPackMedia(pack))
 
   // Capability consistency
   if (pack.capabilities?.walk && (!Array.isArray(pack.characters) || pack.characters.length === 0)) {

@@ -83,6 +83,13 @@ Grounded in [docs/research/multi-city-assets.md](../../../docs/research/multi-ci
 - `public/cities/ephesus/art/**` (new)
 - `public/cities/ephesus/models/**` (new)
 - `tests/city-pack.test.cjs`
+- `scripts/lib/cityCli.ts` (new, added during BUILD)
+- `scripts/ar/parts.ts` (new, added during BUILD)
+- `scripts/ar/textures.ts` (added during BUILD)
+- `scripts/ar/writers.ts` (added during BUILD)
+- `src/cities/registry.ts` (added during BUILD)
+- `src/content/audio.ts` (added during BUILD)
+- `README.md` (added during BUILD)
 
 ## Order of work
 
@@ -143,6 +150,18 @@ Revert the `feat/HIER-013-phase-c-parity` merge commit on `main`. Because no `Ci
 
 - `rezar-84` has authorised ElevenLabs API usage (`.env.local` `ELEVENLABS_API_KEY`) and `image-generator` usage for Aphrodisias & Ephesus (confirmed in chat 2026-12-03).
 - `ELEVENLABS_VOICE_ID` is present in `.env.local` (to be checked before running `tts_elevenlabs.ts`; if unset, fall back to the narrator voice ID used for Hierapolis or ask).
+
+## Deviations recorded during BUILD (Mac mini, 2026-12-03)
+
+Scope of this BUILD pass: Approach items 1, 2, 4 and 5. Item 3 (AI period art and portraits) is built in parallel on the Linux coordinator; nothing under `public/cities/*/art/` or `public/cities/*/characters/` was touched here, and `portrait` / `paintings` are not wired yet.
+
+- **Files added outside the list above:** `scripts/lib/cityCli.ts` (side-effect-free CLI parsing, output paths and job lists shared by the three scripts, so they can be unit-tested without an API key) and `scripts/ar/parts.ts` (geometry kit shared by the two new AR builders).
+- **Files changed outside the list above:** `src/cities/registry.ts` (the picker's `capabilities.ar` must match the packs), `scripts/ar/textures.ts` (optional `veinColor` on a recipe; `rowHeightsUniform`/`rowHeightsRandom` exported), `scripts/ar/writers.ts` (optional model name, default unchanged), `src/content/audio.ts` (header comment only, regenerated), `README.md` (script table).
+- **No ElevenLabs clips generated here:** `.env.local` does not exist on the Mac mini. `src/cities/{aphrodisias,ephesus}/audio.ts` are empty manifests written by `tts_elevenlabs.ts --manifest`, and both packs read narration through `audioIf`, so clips appear as soon as the scripts are run where the key is. `--manifest` (rewrite the manifest from disk, no key, no requests) is an addition to the planned flags.
+- **`--city` defaults to `hierapolis`** when omitted, so the pre-multi-city commands keep their meaning.
+- **AR stone recipes map onto the exporter's four fixed material buckets** (`limestone`, `travertine`, `marble`, `paving`); the bucket name is a slot, the stone is set per model (`TETRAPYLON_RECIPES`, `CELSUS_RECIPES`). Both models met the 5 MB target at 1024² (Tetrapylon 2.80 MB, Library of Celsus 3.47 MB), so the 512² fallback in `export_models.ts` was not triggered.
+- **Hierapolis theatre re-export fails, and did before this change:** `export_models.ts --city=hierapolis` writes to `public/cities/hierapolis/models/` as planned, but `theatre_ar.ts` no longer runs against the current theatre generator. Filed as `HIER-021` (Parked); the shipped `theatre.glb`/`.usdz` are untouched.
+- **Negative case "missing key exits non-zero"** was exercised by hand (`tts_elevenlabs.ts --city=aphrodisias` without a key exits 1 before any request); it is not an automated test because the scripts run under `npx tsx`, which the unit suite does not invoke.
 
 ## Review
 

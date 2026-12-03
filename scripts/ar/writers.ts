@@ -17,7 +17,7 @@ function transformed(m: ExportMesh) {
 }
 
 // ---------------- GLB ----------------
-export function writeGLB(meshes: ExportMesh[], tex: Tex, roughnessFactor: Record<MatKey, number>) {
+export function writeGLB(meshes: ExportMesh[], tex: Tex, roughnessFactor: Record<MatKey, number>, name = 'Theatre') {
   const chunks: Buffer[] = []
   let byteLength = 0
   const bufferViews: object[] = [], accessors: object[] = []
@@ -71,9 +71,9 @@ export function writeGLB(meshes: ExportMesh[], tex: Tex, roughnessFactor: Record
   const binPadded = Buffer.concat([bin, Buffer.alloc((4 - (bin.length % 4)) % 4)])
   const json = {
     asset: { version: '2.0', generator: 'hierapolis scripts/export_models.ts' },
-    scene: 0, scenes: [{ name: 'Theatre', nodes: [0] }],
-    nodes: [{ name: 'Theatre', mesh: 0 }],
-    meshes: [{ name: 'Theatre', primitives }],
+    scene: 0, scenes: [{ name, nodes: [0] }],
+    nodes: [{ name, mesh: 0 }],
+    meshes: [{ name, primitives }],
     materials, textures, images,
     samplers: [{ magFilter: 9729, minFilter: 9987, wrapS: 10497, wrapT: 10497 }],
     accessors, bufferViews, buffers: [{ byteLength: binPadded.length }],
@@ -93,18 +93,19 @@ const f = (x: number, d: number) => { const s = x.toFixed(d).replace(/\.?0+$/, '
 
 /** Quick Look ignores vertex colours under textured materials, so baked AO is quantised into
  * brightness buckets: each bucket is a mesh whose material scales the base-colour texture. */
-export function writeUSDZ(meshes: ExportMesh[], tex: Tex, roughness: Record<MatKey, number>, buckets = 7) {
+/** `name` is the root prim (an identifier: letters, digits, underscores). */
+export function writeUSDZ(meshes: ExportMesh[], tex: Tex, roughness: Record<MatKey, number>, buckets = 7, name = 'Theatre') {
   const lines: string[] = []
   lines.push(`#usda 1.0
 (
     customLayerData = { string creator = "hierapolis scripts/export_models.ts" }
-    defaultPrim = "Theatre"
+    defaultPrim = "${name}"
     metersPerUnit = 1
     upAxis = "Y"
 )
 
-def Xform "Theatre" (
-    assetInfo = { string name = "Theatre" }
+def Xform "${name}" (
+    assetInfo = { string name = "${name}" }
     kind = "component"
 )
 {
@@ -126,7 +127,7 @@ def Xform "Theatre" (
     }
     groups.forEach((g, b) => {
       if (!g.length) return
-      const name = `${m.key}_${b}`
+      const part = `${m.key}_${b}`
       const remap = new Map<number, number>()
       const verts: number[] = [], idx: number[] = []
       for (const t of g) for (let k = 0; k < 3; k++) {
@@ -142,7 +143,7 @@ def Xform "Theatre" (
       }).join(',')
       const nrm = verts.map((v) => `(${f(m.nrm[v * 3], 3)},${f(m.nrm[v * 3 + 1], 3)},${f(m.nrm[v * 3 + 2], 3)})`).join(',')
       const st = verts.map((v) => `(${f(m.uv[v * 2], 4)},${f(-m.uv[v * 2 + 1], 4)})`).join(',')
-      lines.push(`    def Mesh "${name}" (
+      lines.push(`    def Mesh "${part}" (
         prepend apiSchemas = ["MaterialBindingAPI"]
     )
     {
@@ -150,7 +151,7 @@ def Xform "Theatre" (
         float3[] extent = [(${min.map((x) => f(x, 5)).join(',')}), (${max.map((x) => f(x, 5)).join(',')})]
         int[] faceVertexCounts = [${new Array(g.length).fill(3).join(',')}]
         int[] faceVertexIndices = [${idx.join(',')}]
-        rel material:binding = </Theatre/Materials/${name}>
+        rel material:binding = </${name}/Materials/${part}>
         normal3f[] normals = [${nrm}] (
             interpolation = "vertex"
         )
@@ -162,7 +163,7 @@ def Xform "Theatre" (
     }
 `)
       const k = lo + (hi - lo) * b / (buckets - 1)
-      mats.push(material(name, m.key, [k, k * (0.975 + 0.025 * k), k * (0.94 + 0.06 * k)], roughness[m.key]))
+      mats.push(material(name, part, m.key, [k, k * (0.975 + 0.025 * k), k * (0.94 + 0.06 * k)], roughness[m.key]))
     })
   }
   lines.push(`    def Scope "Materials"
@@ -171,7 +172,7 @@ ${mats.join('\n')}
     }
 }
 `)
-  const files: Record<string, Uint8Array | [Uint8Array, object]> = { 'theatre.usda': strToU8(lines.join('')) }
+  const files: Record<string, Uint8Array | [Uint8Array, object]> = { [`${name.toLowerCase()}.usda`]: strToU8(lines.join('')) }
   for (const key of used) {
     files[`textures/${key}_base.jpg`] = new Uint8Array(tex[key].base)
     files[`textures/${key}_normal.jpg`] = new Uint8Array(tex[key].normal)
@@ -190,8 +191,8 @@ ${mats.join('\n')}
   return Buffer.from(zipSync(files as never, { level: 0 }))
 }
 
-function material(name: string, key: MatKey, scale: number[], roughness: number) {
-  const base = `/Theatre/Materials/${name}`
+function material(root: string, name: string, key: MatKey, scale: number[], roughness: number) {
+  const base = `/${root}/Materials/${name}`
   return `        def Material "${name}"
         {
             token outputs:surface.connect = <${base}/PBR.outputs:surface>

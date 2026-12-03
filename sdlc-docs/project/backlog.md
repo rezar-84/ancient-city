@@ -41,6 +41,7 @@ proceed. See "Waiting on a human" in `../process/00-operating-model.md`.
 
 | ID | Task | Tier | Owner role | Depends on | Status | Waiting on whom | For what decision | Since |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| HIER-021 | Defect: `scripts/export_models.ts --city=hierapolis` fails in `scripts/ar/theatre_ar.ts` (`generatorParts`) because the live theatre generator now uses a `ground` material the AR exporter has no bucket for; the shipped `theatre.glb`/`.usdz` cannot be regenerated (found during `HIER-013`, present before it) | 2 | architect | none | Parked | Backlog owner | Accept into Next, defer, or drop | 2026-12-03 |
 
 ## Later
 

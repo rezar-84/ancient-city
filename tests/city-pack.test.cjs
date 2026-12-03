@@ -370,3 +370,137 @@ test('TopBar switches city from one dropdown on the city badge, with a way back 
   assert.ok(/'Escape'/.test(menu) && /pointerdown/.test(menu), 'closes on Escape and on an outside press')
   assert.ok(/<CityMenu \/>/.test(src.slice(src.indexOf('export function TopBar'))), 'TopBar renders CityMenu')
 })
+
+test('authoring scripts parse --city/--only/--force/--dry-run and reject unknown cities and flags', () => {
+  const { parseCityArgs, audioPaths, modelDir } = loadTs('scripts/lib/cityCli.ts')
+  const known = ['aphrodisias', 'ephesus', 'hierapolis']
+  // toEqual-style comparison through JSON: the module runs in another vm realm
+  const parse = (...argv) => JSON.parse(JSON.stringify(parseCityArgs(argv, known)))
+  assert.deepEqual(parse(), { cities: ['hierapolis'], force: false, dryRun: false, manifestOnly: false })
+  assert.deepEqual(parse('--city=all').cities, known)
+  assert.deepEqual(parse('--city=ephesus,aphrodisias').cities, ['ephesus', 'aphrodisias'])
+  assert.deepEqual(parse('--city=ephesus', '--only=odeon,tour-celsus', '--force', '--dry-run'),
+    { cities: ['ephesus'], only: ['odeon', 'tour-celsus'], force: true, dryRun: true, manifestOnly: false })
+  assert.throws(() => parseCityArgs(['--city=rome'], known), /unknown city 'rome'/)
+  assert.throws(() => parseCityArgs(['--city='], known), /--city needs a value/)
+  assert.throws(() => parseCityArgs(['--dryrun'], known), /unknown argument '--dryrun'/)
+  assert.deepEqual({ ...audioPaths('hierapolis') }, { dir: 'public/cities/hierapolis/audio', manifest: 'src/content/audio.ts' })
+  assert.deepEqual({ ...audioPaths('ephesus') }, { dir: 'public/cities/ephesus/audio', manifest: 'src/cities/ephesus/audio.ts' })
+  assert.equal(modelDir('aphrodisias'), 'public/cities/aphrodisias/models')
+  // no authoring script writes to the pre-multi-city locations any more
+  for (const f of ['scripts/tts_elevenlabs.ts', 'scripts/characters_elevenlabs.ts', 'scripts/export_models.ts']) {
+    const src = fs.readFileSync(f, 'utf8')
+    assert.ok(!/['"`]public\/audio\//.test(src), `${f} must not write to public/audio/`)
+    assert.ok(!src.includes('public/models/theatre'), `${f} must not write the theatre to public/models/`)
+    assert.ok(!/content\/(landmarks|tour|characters)/.test(src), `${f} must read the city pack, not Hierapolis content modules`)
+  }
+})
+
+test('narration and character voice jobs cover every landmark, tour stop and character clip per city', () => {
+  const { narrationJobs, characterJobs, manifestSource } = loadTs('scripts/lib/cityCli.ts')
+  const aph = loadPack('aphrodisias').aphrodisiasPack, eph = loadPack('ephesus').ephesusPack
+  const a = narrationJobs(aph), e = narrationJobs(eph)
+  assert.equal(a.length, (aph.landmarks.length + aph.tour.length) * 2)
+  assert.equal(a.length, 42)
+  assert.equal(e.length, 48)
+  assert.ok(a.every((j) => j.file.startsWith(`public/cities/aphrodisias/audio/${j.lang}/`) && j.text.length > 40))
+  assert.equal(new Set([...a, ...e].map((j) => j.file)).size, 90, 'no two clips share a file')
+  const tetra = a.find((j) => j.key === 'tetrapylon' && j.lang === 'tr')
+  assert.ok(tetra.text.startsWith('Tetrapylon. ') && tetra.text.includes('Biliyor muydunuz? '))
+  assert.deepEqual(Array.from(narrationJobs(eph, ['odeon', 'tour-celsus']), (j) => `${j.lang}:${j.key}`), ['en:odeon', 'en:tour-celsus', 'tr:odeon', 'tr:tour-celsus'])
+  assert.equal(narrationJobs(eph, ['no-such-landmark']).length, 0)
+  // a language the pack has no text for is skipped, never narrated from the English text
+  const partial = { id: 'x', landmarks: [{ id: 'gate', name: { en: 'Gate' }, summary: { en: 'A gate.' } }], tour: [{ id: 's', text: { en: 'Hello.' } }] }
+  assert.deepEqual(Array.from(narrationJobs(partial), (j) => j.lang), ['en', 'en'])
+
+  const c = characterJobs(aph)
+  assert.equal(c.length, 24)
+  assert.ok(c.every((j) => /^public\/cities\/aphrodisias\/audio\/characters\/[a-z]+-[a-z-]+-(en|tr)\.mp3$/.test(j.file)))
+  assert.equal(characterJobs(aph, ['zenas-intro']).length, 2)
+  assert.equal(characterJobs(eph).length, 0, 'Ephesus has no walk characters')
+
+  // the generated manifest only vouches for files it lists
+  const src = manifestSource('ephesus', ['/audio/tr/odeon.mp3', '/audio/en/odeon.mp3'])
+  const ctx = { exports: {} }
+  vm.runInNewContext(ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, ctx)
+  assert.equal(ctx.exports.audioIf('/audio/en/odeon.mp3'), '/audio/en/odeon.mp3')
+  assert.equal(ctx.exports.audioIf('/audio/en/missing.mp3'), undefined)
+  assert.ok(src.indexOf('/audio/en/odeon.mp3') < src.indexOf('/audio/tr/odeon.mp3'), 'manifest is sorted')
+})
+
+test('Aphrodisias and Ephesus wire narration through their manifest, with every listed clip on disk', () => {
+  for (const [cityId, exportName] of [['aphrodisias', 'aphrodisiasPack'], ['ephesus', 'ephesusPack']]) {
+    const pack = loadPack(cityId)[exportName]
+    const { AUDIO } = loadTs(`src/cities/${cityId}/audio.ts`)
+    for (const p of AUDIO) assert.ok(fs.existsSync(`public/cities/${cityId}${p}`), `${cityId}${p} is listed but missing`)
+    for (const [key, audio] of [...pack.landmarks.map((l) => [l.id, l.audio]), ...pack.tour.map((s) => ['tour-' + s.id, s.audio])]) {
+      assert.deepEqual(Object.keys(audio), ['en', 'tr'], `${cityId}/${key} has EN and TR narration slots`)
+      for (const lang of ['en', 'tr']) {
+        const expected = `/audio/${lang}/${key}.mp3`
+        assert.equal(audio[lang], AUDIO.has(expected) ? expected : undefined, `${cityId}/${key} ${lang} follows the manifest`)
+      }
+    }
+  }
+})
+
+test('AR hero models: Tetrapylon and Library of Celsus ship glb + usdz within the mobile budgets', async () => {
+  const { checkPackMedia, AR_GLB_MAX_BYTES } = await import('../scripts/city_check.mjs')
+  assert.equal(AR_GLB_MAX_BYTES, 6.5e6)
+  const registry = fs.readFileSync('src/cities/registry.ts', 'utf8')
+  assert.equal((registry.match(/ar: true/g) ?? []).length, 3, 'the city picker advertises AR for all three cities')
+  for (const [cityId, exportName, landmark] of [['hierapolis', 'hierapolisPack', 'theatre'], ['aphrodisias', 'aphrodisiasPack', 'tetrapylon'], ['ephesus', 'ephesusPack', 'library-of-celsus']]) {
+    const pack = cityId === 'hierapolis'
+      ? { id: cityId, assetBase: '/cities/hierapolis', capabilities: { ar: true }, landmarks: [{ id: 'theatre', model: { glb: '/models/theatre.glb', usdz: '/models/theatre.usdz', credit: 'Hierapolis Theatre 3D model' } }] }
+      : loadPack(cityId)[exportName]
+    assert.equal(pack.capabilities.ar, true, `${cityId} enables AR`)
+    assert.deepEqual(checkPackMedia(pack), [], `${cityId} media all on disk`)
+    const model = pack.landmarks.find((l) => l.id === landmark).model
+    assert.ok(model.credit.length > 10 && model.usdz, `${cityId}/${landmark} has a credit and a usdz`)
+    const glb = fs.readFileSync(`public/cities/${cityId}${model.glb}`), usdz = fs.readFileSync(`public/cities/${cityId}${model.usdz}`)
+    assert.equal(glb.toString('latin1', 0, 4), 'glTF')
+    assert.equal(glb.readUInt32LE(8), glb.length, 'glb header length matches the file')
+    assert.ok(glb.length <= AR_GLB_MAX_BYTES, `${cityId} glb within ${AR_GLB_MAX_BYTES} bytes`)
+    assert.equal(usdz.toString('latin1', 0, 2), 'PK')
+    const json = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)))
+    const tris = json.meshes.flatMap((m) => m.primitives).reduce((s, p) => s + json.accessors[p.indices].count / 3, 0)
+    assert.ok(tris > 5000 && tris < 100000, `${cityId} model has ${tris} triangles`)
+    assert.ok(json.materials.length >= 3 && json.materials.every((m) => m.pbrMetallicRoughness.baseColorTexture && m.normalTexture), 'PBR materials')
+    if (cityId !== 'hierapolis') {
+      assert.ok(glb.length <= 5e6, `${cityId} glb meets the 5 MB target`)
+      // tabletop scale: 0.5–0.9 m wide, standing on y = 0
+      const pos = json.meshes[0].primitives.map((p) => json.accessors[p.attributes.POSITION])
+      const min = (k) => Math.min(...pos.map((a) => a.min[k])), max = (k) => Math.max(...pos.map((a) => a.max[k]))
+      assert.ok(max(0) - min(0) > 0.5 && max(0) - min(0) < 0.9, `${cityId} model width ${max(0) - min(0)}`)
+      assert.ok(Math.abs(min(1)) < 1e-6 && max(1) > 0.25, `${cityId} model stands on the ground`)
+    }
+  }
+})
+
+test('checkPackMedia rejects missing narration, art, portraits and AR models, oversized glbs, and AR without a model', async () => {
+  const { checkPackMedia, AR_GLB_MAX_BYTES } = await import('../scripts/city_check.mjs')
+  const pack = () => ({
+    id: 'testopolis', assetBase: '/cities/testopolis', capabilities: { ar: true },
+    landmarks: [{ id: 'gate', audio: { en: '/audio/en/gate.mp3', tr: undefined }, paintings: ['/art/gate.jpg'], model: { glb: '/models/gate.glb', usdz: '/models/gate.usdz', credit: 'Test model' } }],
+    tour: [{ id: 'welcome', audio: { en: '/audio/en/tour-welcome.mp3' } }],
+    characters: [{ id: 'zoe', portrait: '/characters/zoe.jpg' }, { id: 'nil', portrait: '' }],
+  })
+  const all = (size = 1e6) => ({ exists: () => true, size: () => size })
+  assert.deepEqual(checkPackMedia(pack(), all()), [])
+  assert.deepEqual(checkPackMedia(pack(), all(AR_GLB_MAX_BYTES)), [], 'exactly at the ceiling passes')
+  const over = checkPackMedia(pack(), all(AR_GLB_MAX_BYTES + 1))
+  assert.equal(over.length, 1)
+  assert.match(over[0], /gate\.glb is 6\.50 MB, over the 6\.5 MB ceiling/)
+
+  const none = checkPackMedia(pack(), { exists: () => false, size: () => 0 })
+  for (const f of ['audio/en/gate.mp3', 'art/gate.jpg', 'models/gate.glb', 'models/gate.usdz', 'audio/en/tour-welcome.mp3', 'characters/zoe.jpg']) {
+    assert.ok(none.some((e) => e.includes(`missing`) && e.includes(`public/cities/testopolis/${f}`)), `reports missing ${f}`)
+  }
+  assert.equal(none.length, 6, 'undefined narration slots and empty portraits are not reported')
+
+  const noModel = pack(); delete noModel.landmarks[0].model
+  assert.deepEqual(checkPackMedia(noModel, all()), ["testopolis: capabilities.ar is true but no landmark has a model"])
+  noModel.capabilities.ar = false
+  assert.deepEqual(checkPackMedia(noModel, all()), [])
+  const noCredit = pack(); noCredit.landmarks[0].model.credit = ''
+  assert.match(checkPackMedia(noCredit, all())[0], /model has no credit line/)
+})

@@ -56,8 +56,8 @@ function layout(rowHeights: number[], bMin: number, bMax: number, seed: number, 
   })
   return rows
 }
-function rowHeightsUniform(h: number, TILE = 4) { return Array.from({ length: Math.round(TILE / h) }, () => TILE / Math.round(TILE / h)) }
-function rowHeightsRandom(hMin: number, hMax: number, seed: number, TILE = 4) {
+export function rowHeightsUniform(h: number, TILE = 4) { return Array.from({ length: Math.round(TILE / h) }, () => TILE / Math.round(TILE / h)) }
+export function rowHeightsRandom(hMin: number, hMax: number, seed: number, TILE = 4) {
   const hs: number[] = []
   let s = 0, k = 0
   while (s < TILE - hMin * 0.5) { const h = mix(hMin, hMax, hash(k++, 7, seed)); hs.push(h); s += h }
@@ -87,6 +87,8 @@ export interface Recipe {
   color: [number, number, number]; mortar: [number, number, number]
   tint: number; mottle: number; pores: number; veins: number; cracks: number; streaks: number; lichen: number
   rough: number; roughVar: number; jointRough: number
+  /** linear RGB of the veins (default: soft grey); city recipes use it for blue-grey or purple-veined marbles */
+  veinColor?: [number, number, number]
 }
 
 export const RECIPES: Record<'limestone' | 'travertine' | 'marble' | 'paving', Recipe> = {
@@ -167,7 +169,7 @@ export function makeStone(r: Recipe, N = 1024): StoneTextures {
         const a = Math.abs(Math.sin(Math.PI * (2 * u + 3 * v + 3.2 * w1)))
         const b = Math.abs(Math.sin(Math.PI * (5 * u - 2 * v + 2.6 * w2)))
         const vein = (1 - smooth(0.0, 0.09, a)) * 0.55 + (1 - smooth(0.0, 0.05, b)) * 0.3
-        const veinCol = [0.62, 0.63, 0.65]
+        const veinCol = r.veinColor ?? [0.62, 0.63, 0.65]
         const t = vein * r.veins * (0.5 + 0.5 * hb3)
         cr = mix(cr, veinCol[0], t); cg = mix(cg, veinCol[1], t); cb = mix(cb, veinCol[2], t)
       }

@@ -1,8 +1,10 @@
 import type { CityPack } from '../types'
 import type { Landmark } from '../../content/types'
+import type { TourStep } from '../../content/tour'
 import type { Character } from '../../content/characters'
 import { RUINS, RUIN_LABELS } from './ruins'
 import { IMAGES } from './images'
+import { audioIf } from './audio'
 
 const UNESCO = { title: 'UNESCO World Heritage List — Aphrodisias (1519)', url: 'https://whc.unesco.org/en/list/1519/' }
 const OXFORD = { title: 'Aphrodisias Excavations (New York University / Oxford)', url: 'https://aphrodisias.classics.ox.ac.uk/' }
@@ -66,6 +68,7 @@ const landmarks: Landmark[] = [
     sources: [UNESCO, OXFORD],
     builder: 'tetrapylon',
     builderOpts: { span: 12.5, columnHeight: 7.4 },
+    model: { glb: '/models/tetrapylon.glb', usdz: '/models/tetrapylon.usdz', credit: 'Illustrative procedural 3D reconstruction of the Tetrapylon, generated for this project (not a survey model)' },
     rotation: 95,
     passable: true,
     view: { bearing: 70, elev: 18, dist: 60 },
@@ -477,6 +480,9 @@ const characters: Character[] = [
   },
 ]
 
+/** EN/TR narration clip for a landmark id or `tour-<stop id>`; undefined until the clip exists (see ./audio). */
+const narration = (key: string) => ({ en: audioIf(`/audio/en/${key}.mp3`), tr: audioIf(`/audio/tr/${key}.mp3`) })
+
 export const aphrodisiasPack: CityPack = {
   id: 'aphrodisias',
   name: { en: 'Aphrodisias', tr: 'Afrodisias' },
@@ -509,7 +515,7 @@ export const aphrodisiasPack: CityPack = {
   defaultYear: 200,
   yearRange: [-100, 700],
   // Core priority modes + opt-in Walk mode enabled in HIER-002.
-  capabilities: { walk: true, ar: false, print: true },
+  capabilities: { walk: true, ar: true, print: true },
   eras: [
     { id: 'hellenistic', from: -100, to: -30, color: '#8a6f4e', label: { en: 'Late Hellenistic', tr: 'Geç Helenistik' } },
     { id: 'roman', from: -30, to: 330, color: '#b5653f', label: { en: 'Roman Imperial', tr: 'Roma İmparatorluk' } },
@@ -535,7 +541,11 @@ export const aphrodisiasPack: CityPack = {
     { year: 2017, label: { en: 'Inscribed as a UNESCO World Heritage Site', tr: 'UNESCO Dünya Mirası Listesi’ne alınır' } },
   ],
   // every built monument has two reconstruction renders, captured with window.__captureRenders() in the dev server
-  landmarks: landmarks.map((l) => (l.builder ? { ...l, renders: [`/renders/${l.id}.jpg`, `/renders/${l.id}-2.jpg`] } : l)),
+  landmarks: landmarks.map((l) => ({
+    ...l,
+    renders: l.builder ? [`/renders/${l.id}.jpg`, `/renders/${l.id}-2.jpg`] : l.renders,
+    audio: l.audio ?? narration(l.id),
+  })),
   plan: {
     wallsBuilt: 350,
     wallsUntil: 700,
@@ -566,7 +576,7 @@ export const aphrodisiasPack: CityPack = {
   },
   ruins: RUINS,
   ruinLabels: RUIN_LABELS,
-  tour: [
+  tour: ([
     {
       id: 'welcome',
       title: { en: 'The Marble City', tr: 'Mermer Kent' },
@@ -659,7 +669,7 @@ export const aphrodisiasPack: CityPack = {
         tr: 'Kentin kuzey ucunda antik çağın en iyi korunmuş stadyumlarından biri uzanır — iki ucu yuvarlak, 270 metre uzunluğunda ve otuz bine yakın seyirci kapasiteli.',
       },
     },
-  ],
+  ] as TourStep[]).map((s) => ({ ...s, audio: s.audio ?? narration('tour-' + s.id) })),
   viewpoints: [
     { id: 'overview', label: { en: 'City overview', tr: 'Kentin geneli' }, at: [37.7091, 28.7240], bearing: 215, elev: 32, dist: 1100 },
     { id: 'stadium', label: { en: 'Stadium', tr: 'Stadyum' }, at: [37.71265, 28.72208], bearing: 20, elev: 28, dist: 380 },
