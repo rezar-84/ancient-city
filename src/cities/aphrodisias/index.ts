@@ -390,7 +390,7 @@ const characters: Character[] = [
         tr: 'Yaklaşık iki yüz kabartma pano bu avluyu sarar — üstte Yunan mitleri, altta Roma zaferleri.',
       },
     },
-    portrait: '',
+    portrait: '/characters/zenas.jpg',
     colors: { body: '#d8cfc0', accent: '#8e5a3b' },
     spawn: { lat: 37.7103, lon: 28.72528, heading: 180 },
   },
@@ -432,7 +432,7 @@ const characters: Character[] = [
         tr: 'Sahne yanındaki Arşiv Duvarı’nı okuyun: Roma imparatorları özgürlüğümüzü onaylayarak doğrudan Afrodisias’a yazdı.',
       },
     },
-    portrait: '',
+    portrait: '/characters/tata.jpg',
     colors: { body: '#c87d63', accent: '#d2b48c' },
     spawn: { lat: 37.70866, lon: 28.72535, heading: 90 },
   },
@@ -474,11 +474,19 @@ const characters: Character[] = [
         tr: 'Bir zamanlar otuz bin kişi burada koşuları izlerdi; şimdi doğu ucu küçük bir arena olarak kullanılıyor.',
       },
     },
-    portrait: '',
+    portrait: '/characters/asklepiodotos.jpg',
     colors: { body: '#5a6875', accent: '#b79b68' },
     spawn: { lat: 37.7094, lon: 28.72536, heading: 180 },
   },
 ]
+
+/** Interpretive AI period paintings (public/cities/aphrodisias/art/, labelled as AI illustrations in LandmarkPanel). */
+const PAINTINGS: Record<string, string[]> = {
+  'temple-of-aphrodite': ['/art/sanctuary-hellenistic.jpg'],
+  tetrapylon: ['/art/tetrapylon-festival.jpg', '/art/plateia-roman.jpg'],
+  bouleuterion: ['/art/sculptor-workshop.jpg'],
+  'bishops-palace': ['/art/pilgrims-byzantine.jpg'],
+}
 
 /** EN/TR narration clip for a landmark id or `tour-<stop id>`; undefined until the clip exists (see ./audio). */
 const narration = (key: string) => ({ en: audioIf(`/audio/en/${key}.mp3`), tr: audioIf(`/audio/tr/${key}.mp3`) })
@@ -544,6 +552,7 @@ export const aphrodisiasPack: CityPack = {
   landmarks: landmarks.map((l) => ({
     ...l,
     renders: l.builder ? [`/renders/${l.id}.jpg`, `/renders/${l.id}-2.jpg`] : l.renders,
+    paintings: l.paintings ?? PAINTINGS[l.id],
     audio: l.audio ?? narration(l.id),
   })),
   plan: {

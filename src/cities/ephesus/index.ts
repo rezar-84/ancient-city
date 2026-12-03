@@ -368,6 +368,15 @@ const landmarks: Landmark[] = [
   },
 ]
 
+/** Interpretive AI period paintings (public/cities/ephesus/art/, labelled as AI illustrations in LandmarkPanel). */
+const PAINTINGS: Record<string, string[]> = {
+  'library-of-celsus': ['/art/celsus-library.jpg'],
+  'curetes-street': ['/art/curetes-roman.jpg'],
+  'terrace-houses': ['/art/terrace-houses-life.jpg'],
+  arcadiane: ['/art/harbour-arcadiane.jpg'],
+  'church-of-mary': ['/art/council-church-byzantine.jpg'],
+}
+
 /** EN/TR narration clip for a landmark id or `tour-<stop id>`; undefined until the clip exists (see ./audio). */
 const narration = (key: string) => ({ en: audioIf(`/audio/en/${key}.mp3`), tr: audioIf(`/audio/tr/${key}.mp3`) })
 
@@ -433,6 +442,7 @@ export const ephesusPack: CityPack = {
   landmarks: landmarks.map((l) => ({
     ...l,
     renders: l.builder ? [`/renders/${l.id}.jpg`, `/renders/${l.id}-2.jpg`] : l.renders,
+    paintings: l.paintings ?? PAINTINGS[l.id],
     audio: l.audio ?? narration(l.id),
   })),
   plan: {
