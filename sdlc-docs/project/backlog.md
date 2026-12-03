@@ -16,6 +16,7 @@ is prioritised.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
+| HIER-021 | Fix mobile UI/UX overlaps, safe-area insets, touch targets, popover dismissal, and attribution visibility | 2 | ux-designer | none | In progress |
 
 ## Next
 

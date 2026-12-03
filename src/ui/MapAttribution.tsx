@@ -29,8 +29,16 @@ export function MapAttribution() {
       ? <>{attr.logo ? <img src={attr.logo} alt="Google" className="inline h-3 align-[-2px]" /> : <span className="font-medium">Google</span>}{attr.text ? ` · ${attr.text}` : ''}</>
       : <>Imagery © Esri, Maxar, Earthstar Geographics</>
 
+  const hasBottomNav = mode === 'explore' || mode === 'plan'
   return (
-    <p className="pointer-events-none absolute bottom-[max(0.25rem,env(safe-area-inset-bottom))] right-[max(0.5rem,env(safe-area-inset-right))] z-10 max-w-[70vw] truncate rounded bg-black/35 px-1.5 py-0.5 text-[10px] leading-tight text-white/75">
+    <p
+      className={
+        'pointer-events-none absolute right-[max(0.5rem,env(safe-area-inset-right))] z-10 max-w-[70vw] truncate rounded bg-black/35 px-1.5 py-0.5 text-[10px] leading-tight text-white/75 ' +
+        (hasBottomNav
+          ? 'bottom-[calc(max(0.625rem,env(safe-area-inset-bottom))+60px)] sm:bottom-[max(0.25rem,env(safe-area-inset-bottom))]'
+          : 'bottom-[max(0.25rem,env(safe-area-inset-bottom))]')
+      }
+    >
       {content}
     </p>
   )

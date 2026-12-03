@@ -73,7 +73,7 @@ export function CharacterSelect() {
     <div className="absolute inset-0 z-40 overflow-y-auto bg-ink text-travertine">
       <div className="pointer-events-none fixed inset-0 bg-cover bg-center opacity-35 transition-[background-image] duration-700" style={{ backgroundImage: `url(${bgUrl})` }} />
       <div className="pointer-events-none fixed inset-0 bg-gradient-to-b from-ink/60 via-ink/70 to-ink" />
-      <div className="relative mx-auto max-w-6xl px-4 pb-28 pt-[max(1rem,env(safe-area-inset-top))] sm:px-8 sm:pt-8">
+      <div className="relative mx-auto max-w-6xl px-4 pb-44 pt-[max(1rem,env(safe-area-inset-top))] sm:px-8 sm:pb-28 sm:pt-8">
         <div className="flex items-center justify-between gap-3">
           <button className="glass btn-ghost min-h-11 shrink-0" onClick={() => useApp.getState().setMode('explore')}>← {tr(lang, 'Back', 'Geri')}</button>
           <div className="flex min-w-0 items-center gap-3">
@@ -129,23 +129,27 @@ export function CharacterSelect() {
       </div>
 
       {/* chosen character */}
-      <div className="glass fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-10 mx-auto flex max-w-4xl items-center gap-3 rounded-3xl p-2.5 sm:gap-4 sm:p-3">
-        {pick.portrait ? (
-          <img src={cityAsset(city, pick.portrait)} alt="" className="h-14 w-11 shrink-0 rounded-xl object-cover sm:h-16 sm:w-12" />
-        ) : (
-          <span className="grid h-14 w-11 shrink-0 place-items-center rounded-xl font-display text-xl text-travertine sm:h-16 sm:w-12" style={{ background: pick.colors.body }}>{pick.name[0]}</span>
-        )}
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-display text-base">{pick.name} <span className="text-xs text-travertine/60">· {pick.role[lang]} · {eraLabelFor(pick.era)[lang] ?? eraLabelFor(pick.era).en}</span></p>
-          <p className="line-clamp-2 text-xs text-travertine/80">{pick.backstory[lang]}</p>
-          <p className="mt-0.5 hidden truncate text-[11px] italic text-gold/85 sm:block">{tr(lang, 'Objective:', 'Hedef:')} {pick.goal[lang]}</p>
+      <div className="glass fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-10 mx-auto flex max-w-4xl flex-wrap sm:flex-nowrap items-center gap-2.5 rounded-3xl p-2.5 sm:gap-4 sm:p-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          {pick.portrait ? (
+            <img src={cityAsset(city, pick.portrait)} alt="" className="h-14 w-11 shrink-0 rounded-xl object-cover sm:h-16 sm:w-12" />
+          ) : (
+            <span className="grid h-14 w-11 shrink-0 place-items-center rounded-xl font-display text-xl text-travertine sm:h-16 sm:w-12" style={{ background: pick.colors.body }}>{pick.name[0]}</span>
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-display text-base">{pick.name} <span className="text-xs text-travertine/60">· {pick.role[lang]} · {eraLabelFor(pick.era)[lang] ?? eraLabelFor(pick.era).en}</span></p>
+            <p className="line-clamp-2 text-xs text-travertine/80">{pick.backstory[lang]}</p>
+            <p className="mt-0.5 hidden truncate text-[11px] italic text-gold/85 sm:block">{tr(lang, 'Objective:', 'Hedef:')} {pick.goal[lang]}</p>
+          </div>
         </div>
-        {voiceSupported() && (
-          <button type="button" className="btn-ghost shrink-0 px-3 py-2 text-xs" onClick={toggleVoice}>
-            {speaking ? tr(lang, '■ Stop', '■ Durdur') : tr(lang, '🔊 Voice', '🔊 Ses')}
-          </button>
-        )}
-        <button className="btn-gold shrink-0 px-5 py-2.5" onClick={() => { stopCharacterVoice(); beginWalk(pick) }}>{tr(lang, session ? 'Start new walk' : 'Begin', session ? 'Yeni yürüyüş' : 'Başla')} →</button>
+        <div className="flex w-full shrink-0 items-center justify-end gap-2 sm:w-auto">
+          {voiceSupported() && (
+            <button type="button" className="btn-ghost min-h-11 shrink-0 px-3 py-2 text-xs sm:min-h-0" onClick={toggleVoice}>
+              {speaking ? tr(lang, '■ Stop', '■ Durdur') : tr(lang, '🔊 Voice', '🔊 Ses')}
+            </button>
+          )}
+          <button className="btn-gold min-h-11 flex-1 justify-center px-5 py-2.5 sm:min-h-0 sm:flex-none" onClick={() => { stopCharacterVoice(); beginWalk(pick) }}>{tr(lang, session ? 'Start new walk' : 'Begin', session ? 'Yeni yürüyüş' : 'Başla')} →</button>
+        </div>
       </div>
     </div>
   )

@@ -112,7 +112,7 @@ function CityMenu() {
     <div ref={root} className="relative">
       <button
         ref={button}
-        className="glass flex items-center gap-2 rounded-full py-1 pl-1.5 pr-3 sm:gap-3 sm:py-1.5 sm:pl-2 sm:pr-4"
+        className="glass flex min-h-11 items-center gap-2 rounded-full py-1 pl-1.5 pr-3 sm:min-h-0 sm:gap-3 sm:py-1.5 sm:pl-2 sm:pr-4"
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu" aria-expanded={open} aria-label={tr ? 'Kent menüsü' : 'City menu'}
       >
@@ -156,6 +156,12 @@ export function TopBar() {
   const lang = useApp((s) => s.lang)
   const [qr, setQr] = useState(false)
   const [more, setMore] = useState(false)
+  useEffect(() => {
+    if (!more) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMore(false) }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [more])
   if (mode === 'intro' || mode === 'walk' || mode === 'choose') return null
   const guideHref = cityHash(city.id, 'guide')
   const wallmapHref = cityHash(city.id, 'wallmap')
@@ -184,7 +190,7 @@ export function TopBar() {
           <a className="glass btn-ghost hidden sm:inline-flex" href={guideHref} target="_blank" rel="noreferrer" title={t('guide')}>⎙</a>
           <a className="glass btn-ghost hidden sm:inline-flex" href={wallmapHref} target="_blank" rel="noreferrer" title={lang === 'en' ? 'A2 wall map' : 'A2 duvar haritası'}>◫</a>
           <button className="glass btn-ghost hidden sm:inline-flex" onClick={() => setQr((q) => !q)} title={t('scanToOpen')}>▦</button>
-          <button className="glass btn-ghost h-9 w-9 justify-center p-0 text-lg sm:hidden" onClick={() => setMore((m) => !m)} aria-expanded={more} aria-label="menu">⋯</button>
+          <button className="glass btn-ghost h-11 w-11 justify-center p-0 text-lg sm:hidden" onClick={() => setMore((m) => !m)} aria-expanded={more} aria-label="menu">⋯</button>
         </div>
 
         {qr && (
@@ -196,26 +202,28 @@ export function TopBar() {
         )}
       </header>
 
-      <div className="absolute left-2.5 top-[calc(max(0.625rem,env(safe-area-inset-top))+48px)] z-20 sm:hidden">
-        <GridToggle />
-      </div>
+      {mode !== 'tour' && (
+        <div className="absolute left-2.5 top-[calc(max(0.625rem,env(safe-area-inset-top))+54px)] z-20 sm:hidden">
+          <GridToggle />
+        </div>
+      )}
 
       {/* mobile: options sheet */}
       {more && (
         <div className="absolute inset-0 z-40 sm:hidden" onClick={() => setMore(false)}>
-          <div className="glass absolute right-2.5 top-14 w-[min(88vw,320px)] rounded-2xl p-4" onClick={(e) => e.stopPropagation()}>
+          <div className="glass scroll-thin absolute right-2.5 top-[calc(max(0.625rem,env(safe-area-inset-top))+54px)] max-h-[calc(100dvh-5rem)] w-[min(90vw,330px)] overflow-y-auto rounded-2xl p-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex flex-col gap-3 text-sm">
               {mode !== 'plan' && <div className="flex items-center justify-between"><span className="text-travertine/70">{lang === 'en' ? 'View' : 'Görünüm'}</span><EraSwitch /></div>}
-              <div className="flex items-center justify-between"><span className="text-travertine/70">{lang === 'en' ? 'Language' : 'Dil'}</span><LangSwitch /></div>
+              <div className="flex items-center justify-between"><span className="text-travertine/70">{lang === 'en' ? 'Language' : 'Dil'}</span><LangSwitch touch /></div>
               {mode !== 'plan' && <div className="border-t border-white/10 pt-3"><TimeOfDayPanel /></div>}
               <div className="grid grid-cols-2 gap-2 border-t border-white/10 pt-3">
                 <GeoLocateButton compact />
                 <OfflineCacheButton compact />
               </div>
-              <div className="flex gap-2 border-t border-white/10 pt-3">
-                <a className="btn-ghost flex-1 justify-center rounded-xl border border-white/15" href={guideHref}>⎙ {t('guide')}</a>
-                <a className="btn-ghost flex-1 justify-center rounded-xl border border-white/15" href={posterHref}>▭ {lang === 'en' ? 'Posters' : 'Posterler'}</a>
-                <a className="btn-ghost flex-1 justify-center rounded-xl border border-white/15" href={wallmapHref}>▦ {lang === 'en' ? 'Wall map' : 'Duvar haritası'}</a>
+              <div className="flex flex-wrap gap-2 border-t border-white/10 pt-3">
+                <a className="btn-ghost min-h-11 flex-1 justify-center whitespace-nowrap rounded-xl border border-white/15 px-3 text-xs" href={guideHref}>⎙ {t('guide')}</a>
+                <a className="btn-ghost min-h-11 flex-1 justify-center whitespace-nowrap rounded-xl border border-white/15 px-3 text-xs" href={posterHref}>▭ {lang === 'en' ? 'Posters' : 'Posterler'}</a>
+                <a className="btn-ghost min-h-11 flex-1 justify-center whitespace-nowrap rounded-xl border border-white/15 px-3 text-xs" href={wallmapHref}>▦ {lang === 'en' ? 'Wall map' : 'Duvar haritası'}</a>
               </div>
             </div>
           </div>
@@ -246,12 +254,23 @@ export function SoundMenu() {
   const lang = useApp((s) => s.lang)
   const [open, setOpen] = useState(false)
   const [, force] = useState(0)
+  const root = useRef<HTMLDivElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
   useEffect(() => onAmbientChange(() => force((n) => n + 1)), [])
+  useEffect(() => {
+    if (!open) return
+    const onPress = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); button.current?.focus() } }
+    document.addEventListener('pointerdown', onPress)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('pointerdown', onPress); document.removeEventListener('keydown', onKey) }
+  }, [open])
   const muted = getVolume('master') === 0
   return (
-    <div className="relative">
+    <div ref={root} className="relative">
       <button
-        className="glass btn-ghost flex items-center gap-1.5"
+        ref={button}
+        className="glass btn-ghost flex h-11 w-11 items-center justify-center gap-1.5 p-0 sm:h-auto sm:w-auto sm:px-4 sm:py-2"
         onClick={() => setOpen((o) => !o)}
         title={t('sound')} aria-label={t('sound')} aria-expanded={open}
       >
@@ -259,7 +278,7 @@ export function SoundMenu() {
         <span className="hidden text-xs sm:inline">{t('sound')}</span>
       </button>
       {open && (
-        <div className="glass absolute right-0 top-12 z-40 w-72 rounded-2xl p-4 text-sm">
+        <div className="glass absolute right-0 top-12 z-40 w-[min(86vw,288px)] rounded-2xl p-4 text-sm">
           <div className="mb-2 flex items-center justify-between">
             <span className="font-display tracking-[0.15em] text-gold">{t('sound').toUpperCase()}</span>
             <button className="btn-ghost px-2 py-0.5 text-xs" onClick={() => setVolume('master', muted ? 0.7 : 0)}>{muted ? (lang === 'en' ? 'Unmute' : 'Sesi aç') : (lang === 'en' ? 'Mute all' : 'Tümünü kapat')}</button>

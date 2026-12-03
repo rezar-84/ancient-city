@@ -39,11 +39,12 @@ export function LandmarkPanel() {
   return (
     <aside
       className={
-        'glass scroll-thin absolute z-20 overflow-y-auto transition-transform duration-500 ease-out ' +
-        'inset-x-0 bottom-0 max-h-[62vh] rounded-t-3xl sm:inset-x-auto sm:bottom-4 sm:right-4 sm:top-20 sm:max-h-none sm:w-[420px] sm:rounded-3xl ' +
+        'glass scroll-thin absolute z-30 overflow-y-auto transition-transform duration-500 ease-out ' +
+        'inset-x-0 bottom-0 max-h-[72dvh] rounded-t-3xl sm:inset-x-auto sm:bottom-4 sm:right-4 sm:top-20 sm:z-20 sm:max-h-none sm:w-[420px] sm:rounded-3xl ' +
         (open ? 'translate-y-0 sm:translate-x-0' : 'translate-y-full sm:translate-y-0 sm:translate-x-[110%]')
       }
       aria-hidden={!open}
+      inert={!open}
     >
       {l && (
         <div>
@@ -54,14 +55,14 @@ export function LandmarkPanel() {
             photos={l.images.map((im) => ({ ...im, src: cityAsset(city, im.src) }))}
             name={lname(l, lang, era)}
           />
-          <div className="p-5 sm:p-6">
+          <div className="p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[11px] uppercase tracking-[0.25em] text-gold">{pickL10n(l.period, lang)}</p>
                 <h2 className="mt-1 font-display text-2xl leading-tight">{lname(l, lang, era)}</h2>
                 <p className="mt-0.5 text-xs text-travertine/50">{formatYear(l.built, lang)}{l.until ? ` – ${formatYear(l.until, lang)}` : ''}</p>
               </div>
-              <button className="btn-ghost -mr-2 -mt-1 h-9 w-9 justify-center p-0 text-lg" onClick={() => useApp.getState().select(null)} aria-label={t('close')}>✕</button>
+              <button className="btn-ghost -mr-2 -mt-1 h-11 w-11 shrink-0 justify-center p-0 text-lg" onClick={() => useApp.getState().select(null)} aria-label={t('close')}>✕</button>
             </div>
 
             <div className="mt-4 flex flex-wrap gap-2">
@@ -141,8 +142,8 @@ function Gallery({ renders, paintings, photos, name }: { renders: string[]; pain
       </div>
       {items.length > 1 && (
         <>
-          <button className="absolute left-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-white" onClick={() => setI((i - 1 + items.length) % items.length)} aria-label="previous">‹</button>
-          <button className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-white" onClick={() => setI((i + 1) % items.length)} aria-label="next">›</button>
+          <button className="absolute left-2 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-black/50 text-lg text-white" onClick={() => setI((i - 1 + items.length) % items.length)} aria-label="previous">‹</button>
+          <button className="absolute right-2 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-black/50 text-lg text-white" onClick={() => setI((i + 1) % items.length)} aria-label="next">›</button>
         </>
       )}
       {cur && <figcaption className="absolute bottom-1.5 left-3 right-3 truncate text-[10px] text-white/80 drop-shadow">{cur.title ? cur.title + ' — ' : ''}{cur.credit}</figcaption>}
