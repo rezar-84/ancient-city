@@ -16,7 +16,6 @@ is prioritised.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
-| HIER-013 | Phase C parity: ElevenLabs EN/TR narration, AI period art/portraits, and AR hero models for Aphrodisias & Ephesus + multi-city pipelines | 2 | product-manager | HIER-011 | In progress |
 
 ## Next
 
@@ -58,6 +57,7 @@ Newest first. Pre-Nuhut shipped milestones are summarised in `charter.md` and `a
 
 | ID | Task | Tier | Owner role | Depends on | Status | Completed |
 | --- | --- | --- | --- | --- | --- | --- |
+| HIER-013 | Phase C parity: ElevenLabs EN/TR narration, AI period art/portraits, and AR hero models for Aphrodisias & Ephesus + multi-city pipelines | 2 | product-manager | HIER-011 | Done | 2026-12-03 |
 | HIER-020 | TopBar city switcher: the city name badge becomes one dropdown (cities with region and active mark, plus Title screen); remove the separate `<select>` | 3 | frontend | none | Done | 2026-12-03 |
 | HIER-018 | Per-city 3D render capture and renders for Aphrodisias & Ephesus | 2 | architect | HIER-017 | Done | 2026-12-03 |
 | HIER-016 | Align Aphrodisias & Ephesus landmark position, orientation and scale to OSM/satellite; fix ignored `builderOpts` keys | 2 | architect | HIER-015 | Done | 2026-12-03 |
