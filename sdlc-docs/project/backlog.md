@@ -40,6 +40,7 @@ proceed. See "Waiting on a human" in `../process/00-operating-model.md`.
 
 | ID | Task | Tier | Owner role | Depends on | Status | Waiting on whom | For what decision | Since |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| HIER-021 | Defect: `scripts/export_models.ts --city=hierapolis` fails in `scripts/ar/theatre_ar.ts` (`generatorParts`) because the live theatre generator now uses a `ground` material the AR exporter has no bucket for; the shipped `theatre.glb`/`.usdz` cannot be regenerated (found during `HIER-013`, present before it) | 2 | architect | none | Parked | Backlog owner | Accept into Next, defer, or drop | 2026-12-03 |
 
 ## Later
 
@@ -49,7 +50,6 @@ Valid, not now. Include the condition that would make it now.
 | --- | --- | --- | --- | --- | --- | --- |
 | HIER-005 | Additional tourism languages (DE, RU, AR, ZH) beyond EN/TR | 2 | localisation | HIER-001 | Deferred | After `Lang` widening in `HIER-001` Phase 2 (`docs/proposal.md` §7) |
 | HIER-006 | On-device performance profiling on physical iOS/Android hardware and Apple Silicon walk mode (M1 desktop Explore measured 2026-12-03, `docs/benchmarks/apple-silicon.md`) | 3 | performance-engineer | none | Deferred | Before claiming 30/60 FPS targets on handsets (`docs/benchmarks/walk-mode.md`) |
-| HIER-013 | Phase C parity: ElevenLabs EN/TR narration, AI period art/portraits, and AR hero models for Aphrodisias & Ephesus | 2 | product-manager | HIER-011 | Deferred | When `ELEVENLABS_API_KEY` and image-generation budget are authorised for Pack #2 and Pack #3 |
 
 ## Done
 
@@ -57,6 +57,7 @@ Newest first. Pre-Nuhut shipped milestones are summarised in `charter.md` and `a
 
 | ID | Task | Tier | Owner role | Depends on | Status | Completed |
 | --- | --- | --- | --- | --- | --- | --- |
+| HIER-013 | Phase C parity: ElevenLabs EN/TR narration, AI period art/portraits, and AR hero models for Aphrodisias & Ephesus + multi-city pipelines | 2 | product-manager | HIER-011 | Done | 2026-12-03 |
 | HIER-020 | TopBar city switcher: the city name badge becomes one dropdown (cities with region and active mark, plus Title screen); remove the separate `<select>` | 3 | frontend | none | Done | 2026-12-03 |
 | HIER-018 | Per-city 3D render capture and renders for Aphrodisias & Ephesus | 2 | architect | HIER-017 | Done | 2026-12-03 |
 | HIER-016 | Align Aphrodisias & Ephesus landmark position, orientation and scale to OSM/satellite; fix ignored `builderOpts` keys | 2 | architect | HIER-015 | Done | 2026-12-03 |

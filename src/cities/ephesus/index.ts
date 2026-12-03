@@ -1,7 +1,9 @@
 import type { CityPack } from '../types'
 import type { Landmark } from '../../content/types'
+import type { TourStep } from '../../content/tour'
 import { RUINS, RUIN_LABELS } from './ruins'
 import { IMAGES } from './images'
+import { audioIf } from './audio'
 
 const UNESCO = { title: 'UNESCO World Heritage List — Ephesus (1018)', url: 'https://whc.unesco.org/en/list/1018/' }
 const OEAI = { title: 'Ephesus Excavations (Austrian Archaeological Institute, ÖAI)', url: 'https://www.oeaw.ac.at/en/oeai/research/historical-archaeology/ephesos' }
@@ -64,6 +66,7 @@ const landmarks: Landmark[] = [
     sources: [UNESCO, OEAI],
     builder: 'celsusLibrary',
     builderOpts: { width: 21, depth: 16, height: 16.5 },
+    model: { glb: '/models/celsus-library.glb', usdz: '/models/celsus-library.usdz', credit: 'Illustrative procedural 3D reconstruction of the Library of Celsus, generated for this project (not a survey model)' },
     rotation: 76,
     view: { bearing: 76, elev: 13, dist: 72 },
   },
@@ -365,6 +368,18 @@ const landmarks: Landmark[] = [
   },
 ]
 
+/** Interpretive AI period paintings (public/cities/ephesus/art/, labelled as AI illustrations in LandmarkPanel). */
+const PAINTINGS: Record<string, string[]> = {
+  'library-of-celsus': ['/art/celsus-library.jpg'],
+  'curetes-street': ['/art/curetes-roman.jpg'],
+  'terrace-houses': ['/art/terrace-houses-life.jpg'],
+  arcadiane: ['/art/harbour-arcadiane.jpg'],
+  'church-of-mary': ['/art/council-church-byzantine.jpg'],
+}
+
+/** EN/TR narration clip for a landmark id or `tour-<stop id>`; undefined until the clip exists (see ./audio). */
+const narration = (key: string) => ({ en: audioIf(`/audio/en/${key}.mp3`), tr: audioIf(`/audio/tr/${key}.mp3`) })
+
 export const ephesusPack: CityPack = {
   id: 'ephesus',
   name: { en: 'Ephesus', tr: 'Efes' },
@@ -397,7 +412,7 @@ export const ephesusPack: CityPack = {
   defaultYear: 160,
   yearRange: [-300, 700],
   // Core priority modes: Archaeological Map, 3D Free Tour, Guided Tour + Print. Walk mode is opt-in per city.
-  capabilities: { walk: false, ar: false, print: true },
+  capabilities: { walk: false, ar: true, print: true },
   eras: [
     { id: 'hellenistic', from: -300, to: -27, color: '#8a6f4e', label: { en: 'Hellenistic', tr: 'Helenistik' } },
     { id: 'roman', from: -27, to: 330, color: '#b5653f', label: { en: 'Roman Imperial', tr: 'Roma İmparatorluk' } },
@@ -424,7 +439,12 @@ export const ephesusPack: CityPack = {
     { year: 2015, label: { en: 'Inscribed as a UNESCO World Heritage Site', tr: 'UNESCO Dünya Mirası Listesi’ne alınır' } },
   ],
   // every built monument has two reconstruction renders, captured with window.__captureRenders() in the dev server
-  landmarks: landmarks.map((l) => (l.builder ? { ...l, renders: [`/renders/${l.id}.jpg`, `/renders/${l.id}-2.jpg`] } : l)),
+  landmarks: landmarks.map((l) => ({
+    ...l,
+    renders: l.builder ? [`/renders/${l.id}.jpg`, `/renders/${l.id}-2.jpg`] : l.renders,
+    paintings: l.paintings ?? PAINTINGS[l.id],
+    audio: l.audio ?? narration(l.id),
+  })),
   plan: {
     wallsBuilt: -290,
     wallsUntil: 650,
@@ -481,7 +501,7 @@ export const ephesusPack: CityPack = {
       tr: 'Liman Caddesi (Arkadiane) ve aşağı kent vadisi boyunca şematik Helenistik–Roma kent adaları.',
     },
   },
-  tour: [
+  tour: ([
     {
       id: 'welcome',
       title: { en: 'Metropolis of Asia', tr: 'Asya’nın Metropolü' },
@@ -584,7 +604,7 @@ export const ephesusPack: CityPack = {
         tr: 'Devlet Agorası’nın yanında Efes senatosunun kararlar aldığı ve dinleyicilerin oda müziği dinlediği üstü kapalı mermer Odeion yer alır.',
       },
     },
-  ],
+  ] as TourStep[]).map((s) => ({ ...s, audio: s.audio ?? narration('tour-' + s.id) })),
   viewpoints: [
     { id: 'overview', label: { en: 'City overview', tr: 'Kentin geneli' }, at: [37.9404, 27.3414], bearing: 235, elev: 30, dist: 1200 },
     { id: 'theatre', label: { en: 'Great Theatre & Arcadiane', tr: 'Büyük Tiyatro ve Arkadiane' }, at: [37.9411, 27.3419], bearing: 254, elev: 28, dist: 340 },

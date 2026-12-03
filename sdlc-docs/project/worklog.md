@@ -30,6 +30,9 @@ last-reviewed: 2026-11-30
 
 <!-- New entries go here, above the older ones. -->
 
+- 2026-12-03 · HIER-013 · Phase C parity: ElevenLabs EN/TR narration, AI period art/portraits, and AR hero models for Aphrodisias & Ephesus + multi-city pipelines · effort: Lean · changed: public/cities/aphrodisias/audio/characters/asklepiodotos-bishops-palace-en.mp3, public/cities/aphrodisias/audio/characters/asklepiodotos-bishops-palace-tr.mp3, public/cities/aphrodisias/audio/characters/asklepiodotos-bouleuterion-en.mp3 (+148) · verified: 20261203T084038Z: pass lint,typecheck,unit,contract,build · commits: d944dfc 9a7b0a6 e5f4e67 0c77876
+
+
 - 2026-12-03 · HIER-018 · Per-city 3D render capture and renders for Aphrodisias & Ephesus · effort: Lean · changed: public/cities/aphrodisias/renders/bishops-palace-2.jpg, public/cities/aphrodisias/renders/bishops-palace.jpg, public/cities/aphrodisias/renders/bouleuterion-2.jpg (+49) · verified: 20261202T210405Z: pass lint,typecheck,unit,contract,build · commits: 31186a7
 
 

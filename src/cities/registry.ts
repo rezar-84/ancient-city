@@ -30,7 +30,7 @@ export const CITY_LIST: CitySummary[] = [
     },
     region: { en: 'Caria · Aydın', tr: 'Karya · Aydın' },
     languages: ['en', 'tr'],
-    capabilities: { walk: true, ar: false, print: true },
+    capabilities: { walk: true, ar: true, print: true },
     load: () => import('./aphrodisias').then((m) => m.aphrodisiasPack),
   },
   {
@@ -42,7 +42,7 @@ export const CITY_LIST: CitySummary[] = [
     },
     region: { en: 'Ionia · İzmir', tr: 'İyonya · İzmir' },
     languages: ['en', 'tr'],
-    capabilities: { walk: false, ar: false, print: true },
+    capabilities: { walk: false, ar: true, print: true },
     load: () => import('./ephesus').then((m) => m.ephesusPack),
   },
 ]
