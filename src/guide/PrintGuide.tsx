@@ -241,7 +241,7 @@ export default function PrintGuide() {
               <aside className="text-[8.5pt]">
                 <div className="overflow-hidden rounded border border-ink/25"><PlanSVG lang={lang} width={420} withLabels={false} highlight={l.id} /></div>
                 <dl className="mt-2 space-y-1">
-                  <div><dt className="inline font-semibold">{tr(lang, 'Built', 'Yapım')}: </dt><dd className="inline">{formatYear(l.built, lang)}</dd></div>
+                  <div><dt className="inline font-semibold">{city.todayYear !== undefined ? t('chapter') : tr(lang, 'Built', 'Yapım')}: </dt><dd className="inline">{formatYear(l.built, lang)}</dd></div>
                   {l.until !== undefined && <div><dt className="inline font-semibold">{tr(lang, 'In use until', 'Kullanım sonu')}: </dt><dd className="inline">{formatYear(l.until, lang)}</dd></div>}
                   <div><dt className="inline font-semibold">{tr(lang, 'Location', 'Konum')}: </dt><dd className="inline">{l.lat.toFixed(5)}° N, {l.lon.toFixed(5)}° E</dd></div>
                 </dl>

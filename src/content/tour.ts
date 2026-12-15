@@ -9,6 +9,9 @@ export interface TourStep {
   landmark?: string
   at?: [number, number]
   view: { bearing: number; elev: number; dist: number }
+  /** Optional historical scene, independent of the Plan slider. */
+  year?: number
+  modernTerrain?: boolean
   flight?: number
   spin?: number
   audio?: { en?: string; tr?: string }

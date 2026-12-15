@@ -558,3 +558,25 @@ test('Plan slider can reach the final year even outside decade boundaries', () =
   const { min, max, step } = findInput(PlanOverlay())
   assert.equal((max - min) % step, 0)
 })
+
+test('dated tours ignore the slider, Today excludes future scenes and legacy tours remain ungated', () => {
+  const { izmirPack: city } = loadTs('src/cities/izmir/index.ts', () => ({ builders: {} }))
+  const { sceneYear, useApp } = loadTs('src/store.ts', require, {
+    navigator: { language: 'en' }, localStorage: { getItem: () => null },
+  })
+  const s = useApp.getState()
+  const year = () => sceneYear(city, useApp.getState())
+  s.setYear(2046)
+  s.setMode('explore')
+  s.setEra('today')
+  assert.ok(year() < city.landmarks.at(-1).built)
+  s.setMode('tour')
+  assert.equal(year(), city.yearRange[0])
+  assert.equal(sceneYear({ tour: [{}] }, useApp.getState()), undefined)
+  s.setTour(city.tour.length - 1)
+  assert.equal(year(), 2046)
+  s.setTour(0)
+  assert.equal(year(), city.yearRange[0])
+  s.setMode('plan')
+  assert.equal(year(), 2046)
+})

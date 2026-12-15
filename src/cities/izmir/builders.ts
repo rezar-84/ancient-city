@@ -77,7 +77,12 @@ function skyline() {
       for (const side of [-1, 1]) b.box('plaster', 2, 5, 34, x + side * w / 2, i * 5 + 2.5)
     }
   }
-  return b.finish()
+  const group = b.finish()
+  // Cool glazing behind the pale horizontal bands.
+  const glass = group.getObjectByName('bronze') as THREE.Mesh
+  const colors = glass.geometry.getAttribute('color')
+  for (let i = 0; i < colors.count; i++) colors.setXYZ(i, 0.34, 1.35, 2.9)
+  return group
 }
 
 function park(future: boolean) {
@@ -90,7 +95,8 @@ function park(future: boolean) {
     for (let i = -5; i <= 5; i++) {
       const x = side * (29 + 5 * Math.sin(i)), z = i * 11
       b.box('bronze', 1, 6, 1, x, 3, z)
-      b.add('plaster', new THREE.SphereGeometry(5, 12, 8), { x, y: 7, z })
+      const crown = new THREE.SphereGeometry(4 + Math.cos(i), 12, 8).scale(1, 1.35, 1)
+      b.add('plaster', crown, { x, y: 7, z })
     }
     if (future) {
       for (let i = -4; i <= 4; i++) {
@@ -100,7 +106,13 @@ function park(future: boolean) {
     }
   }
   if (future) {
-    for (const z of [-36, 0, 36]) b.box('marble', 28, 0.6, 5, 0, 0.75, z)
+    for (const z of [-36, 0, 36]) {
+      b.box('marble', 28, 0.6, 5, 0, 0.75, z)
+      for (const edge of [z - 2.4, z + 2.4]) {
+        b.box('bronze', 28, 0.12, 0.12, 0, 2, edge)
+        for (let x = -14; x <= 14; x += 2) b.box('bronze', 0.12, 1, 0.12, x, 1.5, edge)
+      }
+    }
   } else {
     b.add('travertine', new THREE.CylinderGeometry(14, 14, 8, 32), { x: 0, y: 4, z: 0 })
     b.add('roofTile', new THREE.ConeGeometry(16, 4, 32), { x: 0, y: 10, z: 0 })

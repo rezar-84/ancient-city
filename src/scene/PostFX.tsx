@@ -17,11 +17,11 @@ export default function PostFX() {
     const c = new EffectComposer(gl, { frameBufferType: THREE.HalfFloatType, multisampling: 0 })
     c.addPass(new RenderPass(scene, camera))
     const ao = new N8AOPostPass(scene, camera, 1, 1)
-    ao.setQualityMode('Performance')
+    ao.setQualityMode('Low')
     Object.assign(ao.configuration, { aoRadius: 2, distanceFalloff: 1.2, intensity: 1.25, halfRes: true, depthAwareUpsampling: true, gammaCorrection: false })
     ao.configuration.color = new THREE.Color('#252932')
     c.addPass(ao)
-    c.addPass(new EffectPass(camera, new SMAAEffect({ preset: SMAAPreset.MEDIUM }), new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC })))
+    c.addPass(new EffectPass(camera, new SMAAEffect({ preset: SMAAPreset.HIGH }), new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC })))
     return c
   }, [gl, scene, camera])
   useEffect(() => { composer.setSize(size.width, size.height, false) }, [composer, size, dpr])

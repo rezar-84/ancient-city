@@ -1,9 +1,17 @@
+import type { CityPack } from './cities/types'
 import { create } from 'zustand'
 
 export type Mode = 'intro' | 'explore' | 'plan' | 'tour' | 'walk' | 'choose'
 /** modes where the timeline year decides which monuments stand */
 export const timeGated = (m: Mode) => m === 'plan' || m === 'walk'
 export type Era = 'ancient' | 'today'
+export function sceneYear(city: CityPack, state: Pick<State, 'mode' | 'era' | 'tourIndex' | 'year'>) {
+  if (timeGated(state.mode)) return state.year
+  if (state.era === 'today') return city.todayYear
+  if (state.mode === 'tour') return city.tour[state.tourIndex]?.year
+  return undefined
+}
+
 export type Lang = 'en' | 'tr'
 export type WalkOverlay = 'map' | 'settings' | null
 
@@ -111,7 +119,7 @@ export const useApp = create<State>((set) => ({
   setTiles: (tiles) => set({ tiles }),
   setMode: (mode) => {
     const next: Mode = (mode === 'walk' || mode === 'choose') && !walkCapabilityCheck() ? 'explore' : mode
-    set({ mode: next, hovered: null, walkOverlay: null, walkPaused: false })
+    set({ mode: next, ...(next === 'tour' && { era: 'ancient' as const }), hovered: null, walkOverlay: null, walkPaused: false })
   },
   setEra: (era) => set({ era }),
   setLang: (lang) => { try { localStorage.setItem('lang', lang) } catch { /* ignore */ } set({ lang }) },

@@ -1,0 +1,8 @@
+{
+  "id": "izmir",
+  "name": { "en": "İzmir", "tr": "İzmir" },
+  "center": [38.44, 27.153],
+  "bbox": { "s": 38.38, "n": 38.5, "w": 27.073, "e": 27.233 },
+  "geoidOffsetM": 38.93,
+  "terrain": { "grid": 256, "demZoom": 12, "satZoom": 13, "outDir": "public/cities/izmir/terrain" }
+}

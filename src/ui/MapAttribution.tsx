@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react'
+import { useCity } from '../cities/active'
 import { useApp } from '../store'
 import { readTodayAttribution, type TodayAttribution } from '../scene/todayKey'
 
 /** On-screen map-data attribution required by the data providers while their data is visible:
  *  Google (Photorealistic 3D Tiles, dynamic provider string), OpenStreetMap (plan, ODbL), Esri (imagery). */
 export function MapAttribution() {
+  const city = useCity()
+  const relief = useApp(s => city.planView.relief && s.era === 'ancient' &&
+    !(s.mode === 'tour' && city.tour[s.tourIndex]?.modernTerrain))
   const mode = useApp((s) => s.mode)
   const era = useApp((s) => s.era)
   const tiles = useApp((s) => s.tiles)
@@ -23,7 +27,7 @@ export function MapAttribution() {
   }, [google])
 
   if (mode === 'intro' || mode === 'choose') return null
-  const content = mode === 'plan'
+  const content = relief ? <>AWS Terrain Tiles · Mapzen/SRTM</> : mode === 'plan'
     ? <>Plan data © OpenStreetMap contributors (ODbL)</>
     : google
       ? <>{attr.logo ? <img src={attr.logo} alt="Google" className="inline h-3 align-[-2px]" /> : <span className="font-medium">Google</span>}{attr.text ? ` · ${attr.text}` : ''}</>

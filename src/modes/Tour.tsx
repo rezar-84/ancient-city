@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../store'
-import { useT } from '../i18n'
+import { formatYear, useT } from '../i18n'
 import { useCity } from '../cities/active'
 import { cityAsset } from '../cities/types'
 import { pickL10n } from '../content/types'
@@ -41,14 +41,16 @@ export function TourOverlay() {
           const l = city.landmarks.find((x) => x.id === step.landmark)
           const [lat, lon] = l ? [l.lat, l.lon] : (step.at ?? city.center)
           const [x, z] = terrain.toLocal(lat, lon)
-          target = [x, terrain.heightAt(x, z) + 6, z]
+          target = [x, terrain.heightAt(x, z) + (step.year === undefined ? 6 : (l?.pinHeight ?? 12) * 0.3 - step.view.dist * 0.065), z]
         } else {
           const [lat, lon] = step.at ?? city.center
           const [x, z] = terrain.toLocal(lat, lon)
           target = [x, terrain.heightAt(x, z), z]
         }
         const v = step.view
-        await flyTo(orbitPose(target, v.bearing, v.elev, v.dist), target, step.flight ?? 3.2)
+        const aspect = rig.camera?.aspect ?? 1
+        const dist = step.year === undefined ? v.dist : v.dist / Math.min(1, Math.max(0.52, aspect))
+        await flyTo(orbitPose(target, v.bearing, v.elev, dist), target, step.flight ?? 3.2)
       }
       if (cancelled) return
       if (rig.controls) { rig.controls.autoRotate = true; rig.controls.autoRotateSpeed = step.spin ?? 0.25 }
@@ -71,7 +73,7 @@ export function TourOverlay() {
         if (useApp.getState().tourPlaying) a.play().catch(() => { timer.current = window.setTimeout(advance, text.length * 65) })
       } else {
         // no recording yet: read-time fallback (~15 chars/s)
-        timer.current = window.setTimeout(advance, Math.max(6000, step.text[lang].length * 65))
+        timer.current = window.setTimeout(advance, Math.max(6000, text.length * 65))
       }
     }
     void run()
@@ -107,7 +109,7 @@ export function TourOverlay() {
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[7vh] bg-gradient-to-b from-black/70 to-transparent" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[34vh] bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col items-center px-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-center sm:px-4 sm:pb-6">
-        <p className="text-[11px] uppercase tracking-[0.3em] text-gold">{index + 1} / {TOUR.length} · {step.title[lang]}</p>
+        <p className="rounded bg-black/65 px-3 py-1 text-xs uppercase tracking-[0.16em] text-gold">{index + 1} / {TOUR.length} · {step.year !== undefined && formatYear(step.year, lang) + " · "}{pickL10n(step.title, lang)}</p>
         <p key={index + lang} className="mt-2 max-w-3xl font-serif text-base leading-relaxed text-white drop-shadow-[0_2px_8px_rgba(0,0,0,.8)] sm:mt-3 sm:text-[26px] animate-[fadeIn_.8s_ease]">
           {line}
         </p>
@@ -117,9 +119,9 @@ export function TourOverlay() {
           <button className="glass btn-ghost min-h-11 sm:min-h-0" onClick={() => s.setTour(Math.min(TOUR.length - 1, index + 1))} disabled={index === TOUR.length - 1}>{t('next')} →</button>
           <button className="glass btn-ghost min-h-11 sm:min-h-0" onClick={exit}>✕ {t('exitTour')}</button>
         </div>
-        <div className="mt-2 flex items-center gap-1">
-          {TOUR.map((_, i) => (
-            <button key={i} onClick={() => s.setTour(i)} className="flex items-center px-0.5 py-2" aria-label={`step ${i + 1}`}>
+        <div className="mt-2 flex max-w-full items-center gap-1 overflow-x-auto">
+          {TOUR.map((item, i) => (
+            <button key={i} onClick={() => s.setTour(i)} className="flex items-center px-0.5 py-2" aria-label={pickL10n(item.title, lang)} aria-current={i === index ? "step" : undefined}>
               <span className={'block h-1.5 rounded-full transition-all ' + (i === index ? 'w-8 bg-gold' : i < index ? 'w-3 bg-white/70' : 'w-3 bg-white/25')} />
             </button>
           ))}

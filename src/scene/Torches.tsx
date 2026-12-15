@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { Terrain } from './terrainData'
 import { getCity } from '../cities/active'
-import { useApp, timeGated } from '../store'
+import { useApp, sceneYear } from '../store'
 import { gridFrame } from '../walk/spots'
 import { standPoint } from '../walk/FastTravel'
 import { SKY } from './sky'
@@ -136,12 +136,13 @@ const glowMaterial = () => new THREE.ShaderMaterial({
 
 export default function Torches({ terrain }: { terrain: Terrain }) {
   const mode = useApp((s) => s.mode)
-  const year = useApp((s) => s.year)
+  const city = getCity()
+  const year = useApp((s) => sceneYear(city, s))
   const era = useApp((s) => s.era)
-  const gated = timeGated(mode)
+  const gated = year !== undefined
   // rebuild only when the year crosses a century (monuments appear/vanish on that scale)
-  const bucket = gated ? Math.floor(year / 50) : 0
-  const spots = useMemo(() => torchSpots(terrain, bucket * 50 + 25, gated), [terrain, bucket, gated])
+  const bucket = gated ? (city.todayYear !== undefined ? year : Math.floor(year / 50) * 50 + 25) : 0
+  const spots = useMemo(() => torchSpots(terrain, bucket, gated), [terrain, bucket, gated])
   useEffect(() => { TORCH_SPOTS.list = spots; return () => { if (TORCH_SPOTS.list === spots) TORCH_SPOTS.list = [] } }, [spots])
   const pole = useMemo(poleGeometry, [])
   const poleMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#5a4630', metalness: 0.55, roughness: 0.5 }), [])

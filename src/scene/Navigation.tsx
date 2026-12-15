@@ -108,7 +108,7 @@ export function Navigation() {
       ctl.update()
     }
 
-    if (isFlying()) return
+    if (isFlying() || mode === 'tour') return
     // keep the pivot inside the model and on the ground
     const hx = t.meta.widthM * 0.46, hz = t.meta.depthM * 0.46
     const tx = THREE.MathUtils.clamp(ctl.target.x, -hx, hx), tz = THREE.MathUtils.clamp(ctl.target.z, -hz, hz)

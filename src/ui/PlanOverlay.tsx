@@ -41,7 +41,10 @@ export function PlanOverlay() {
               <li key={l.id}>
                 <button
                   className={'flex w-full gap-2 rounded px-1.5 py-0.5 text-left hover:bg-ink/10 ' + (selected === l.id ? 'bg-ink/10' : '') + (exists ? '' : ' opacity-40')}
-                  onClick={() => useApp.getState().select(l.id)}
+                  onClick={() => {
+                    if (!exists && city.todayYear !== undefined) useApp.getState().setYear(l.built)
+                    useApp.getState().select(l.id)
+                  }}
                 >
                   <span className="w-5 shrink-0 text-right font-display text-terracotta">{i + 1}</span>
                   <span>{lname(l, lang)}</span>
@@ -67,9 +70,16 @@ export function PlanOverlay() {
             <span className="font-display text-2xl text-gold">{formatYear(year, lang)}</span>
             {era && <span className="ml-3 text-xs uppercase tracking-[0.2em] text-travertine/60">{era.label[lang]}</span>}
           </div>
-          <p className="hidden max-w-md truncate text-right font-serif text-sm italic text-travertine/80 sm:block">
+          {city.todayYear !== undefined ? (
+            <select className="min-h-9 max-w-[45%] rounded bg-ink px-2 text-sm text-travertine"
+              aria-label={t('chapter')} value={TIMELINE.find(e => e.year === year)?.year ?? ''}
+              onChange={e => useApp.getState().setYear(Number(e.target.value))}>
+              <option value="" disabled>{t('chapter')}</option>
+              {TIMELINE.map(e => <option key={e.year} value={e.year}>{formatYear(e.year, lang)} · {pickL10n(e.label, lang)}</option>)}
+            </select>
+          ) : <p className="hidden max-w-md truncate text-right font-serif text-sm italic text-travertine/80 sm:block">
             {formatYear(nearest.year, lang)} · {nearest.label[lang]}
-          </p>
+          </p>}
         </div>
         <div className="relative mt-2">
           <div className="absolute inset-x-0 top-1/2 flex h-2 -translate-y-1/2 overflow-hidden rounded-full">
@@ -78,7 +88,7 @@ export function PlanOverlay() {
             ))}
           </div>
           <input
-            type="range" min={MIN} max={MAX} step={10} value={year}
+            type="range" min={MIN} max={MAX} step={city.todayYear !== undefined ? 1 : 10} value={year} aria-valuetext={formatYear(year, lang)}
             onChange={(e) => useApp.getState().setYear(Number(e.target.value))}
             className="relative z-10 h-6 w-full cursor-pointer appearance-none bg-transparent accent-[#c9a45c]"
             aria-label={t('year')}

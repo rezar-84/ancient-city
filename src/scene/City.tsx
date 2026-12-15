@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import type { Terrain } from './terrainData'
 import { BUILDERS, createColonnadedStreet, createNecropolis, createWall, snapToTerrain } from './generators'
 import { useCity } from '../cities/active'
-import { timeGated, useApp } from '../store'
+import { sceneYear, useApp } from '../store'
 import { getMaterials } from './materials'
 import { theatreScaenaeDetail } from './generators/house'
 import { groundUniforms, sceneUniforms, setGroundData } from './Terrain'
@@ -376,11 +376,13 @@ export function City({ terrain }: { terrain: Terrain }) {
   // plan mode: flatten to footprints; today mode: shrink to ruin stubs (or hide under the photo mesh)
   const flat = useRef(1)
   useFrame((_, dt) => {
-    const { mode, era, tiles, year } = useApp.getState()
+    const state = useApp.getState()
+    const { mode, era, tiles } = state
+    const year = sceneYear(city, state)
     const target = mode !== 'plan' && era === 'today' ? 0.3 : 1
     const k = 1 - Math.exp(-dt * 2.5)
     flat.current += (target - flat.current) * k
-    const gated = timeGated(mode)
+    const gated = year !== undefined
     for (const p of pieces) {
       if (p.flatten) p.obj.scale.y = flat.current
       p.obj.visible = !gated || (year >= p.built && (p.until === undefined || year <= p.until))

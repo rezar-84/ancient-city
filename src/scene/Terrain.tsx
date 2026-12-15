@@ -152,6 +152,8 @@ if (uHole.z > 0.0 && uPlan < 0.5) { vec2 hq = (vWPos.xz - uHole.xy) / uHole.zw; 
   float l = dot(c, vec3(0.299, 0.587, 0.114));
   // plan grade: parchment + contour lines (5 m minor, 25 m major)
   vec3 parch = vec3(0.937, 0.886, 0.769) * (0.82 + 0.25 * l);
+  // Keep the bay legible beneath contour lines in wide-area plans.
+  ${city.planView.relief ? 'parch = mix(parch, vec3(0.30, 0.57, 0.64), smoothstep(0.02, 0.10, anc.b - anc.r));' : ''}
   float minor = contour(vWPos.y, 5.0, 1.0) * 0.18;
   float major = contour(vWPos.y, 25.0, 1.4) * 0.45;
   parch = mix(parch, vec3(0.42, 0.3, 0.2), max(minor, major));
@@ -173,7 +175,7 @@ reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, diffuseColor.rg
 reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, diffuseColor.rgb * 0.45, uPlan);`)
     }
     return m
-  }, [tex, texAncient])
+  }, [tex, texAncient, city])
 
   const skirt = useMemo(() => buildSkirt(data), [data])
 
@@ -230,10 +232,12 @@ function buildSkirt({ meta, heights }: TerrainData) {
 export function GradeAnimator() {
   const era = useApp((s) => s.era)
   const mode = useApp((s) => s.mode)
+  const city = useCity()
+  const modern = useApp(s => s.mode === 'tour' && city.tour[s.tourIndex]?.modernTerrain)
   const t = useRef({ a: 1, p: 0 })
   useFrame((_, dt) => {
     const k = 1 - Math.exp(-dt * 3)
-    t.current.a += ((era === 'ancient' ? 1 : 0) - t.current.a) * k
+    t.current.a += ((era === 'ancient' && !modern ? 1 : 0) - t.current.a) * k
     t.current.p += ((mode === 'plan' ? 1 : 0) - t.current.p) * k
     sceneUniforms.uAncient.value = t.current.a
     sceneUniforms.uPlan.value = t.current.p

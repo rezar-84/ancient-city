@@ -8,6 +8,8 @@ const STRINGS = {
   tour: { en: 'Guided tour', tr: 'Rehberli tur' },
   plan: { en: 'Archaeological plan', tr: 'Arkeolojik plan' },
   map3d: { en: '3D city', tr: '3B kent' },
+  models: { en: 'Models', tr: 'Modeller' },
+  chapter: { en: 'Chapter', tr: 'Bölüm' },
   ancient: { en: 'Ancient', tr: 'Antik' },
   today: { en: 'Today', tr: 'Bugün' },
   guide: { en: 'Print guide', tr: 'Rehberi yazdır' },

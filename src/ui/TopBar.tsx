@@ -61,13 +61,16 @@ function ModeTabs({ compact = false }: { compact?: boolean }) {
 }
 
 function EraSwitch() {
+  const city = useCity()
+  const datedTour = useApp(s => s.mode === 'tour' && city.tour[s.tourIndex]?.year !== undefined)
   const t = useT()
   const era = useApp((s) => s.era)
   const set = useApp.getState()
+  if (datedTour) return null
   return (
     <div className="glass flex rounded-full p-1 text-xs">
-      <button className={era === 'ancient' ? 'btn-active px-3 py-1' : 'btn-ghost px-3 py-1'} onClick={() => set.setEra('ancient')}>{t('ancient')}</button>
-      <button className={era === 'today' ? 'btn-active px-3 py-1' : 'btn-ghost px-3 py-1'} onClick={() => set.setEra('today')}>{t('today')}</button>
+      <button className={era === 'ancient' ? 'btn-active px-3 py-1' : 'btn-ghost px-3 py-1'} onClick={() => set.setEra('ancient')}>{t(city.todayYear !== undefined ? 'models' : 'ancient')}</button>
+      <button className={era === 'today' ? 'btn-active px-3 py-1' : 'btn-ghost px-3 py-1'} onClick={() => { if (city.todayYear !== undefined) set.select(null); set.setEra('today') }}>{t('today')}</button>
     </div>
   )
 }

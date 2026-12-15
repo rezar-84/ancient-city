@@ -27,6 +27,8 @@ export interface CityPlan {
 }
 
 export interface CityPlanView extends Bounds {
+  /** DEM-derived relief with blue water, without satellite or street overlays. */
+  relief?: boolean
   underlay: string
   imgBox: Bounds
 }
@@ -93,6 +95,8 @@ export interface CityPack {
   geoidOffsetM: number
   defaultCamera: CityCameraConfig
   defaultYear: number
+  /** Present-day cutoff for packs with speculative future scenes. */
+  todayYear?: number
   yearRange: [number, number]
   capabilities: CityCapabilities
   eras: CityEra[]

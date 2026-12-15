@@ -45,6 +45,13 @@ export const CITY_LIST: CitySummary[] = [
     capabilities: { walk: false, ar: true, print: true },
     load: () => import('./ephesus').then((m) => m.ephesusPack),
   },
+  {
+    id: "izmir", name: { en: "İzmir", tr: "İzmir" },
+    subtitle: { en: "From Yeşilova to an imagined 2046", tr: "Yeşilova’dan hayalimizdeki 2046’ya" },
+    region: { en: "İzmir Bay", tr: "İzmir Körfezi" }, languages: ["en", "tr"],
+    capabilities: { walk: false, ar: false, print: true },
+    load: () => import("./izmir").then((m) => m.izmirPack),
+  },
 ]
 
 export function knownCityIds(): string[] {

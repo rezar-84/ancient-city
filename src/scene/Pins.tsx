@@ -3,7 +3,7 @@ import { Html } from '@react-three/drei'
 import type { Terrain } from './terrainData'
 import { getCity, useCity } from '../cities/active'
 import { lname } from '../content/types'
-import { timeGated, useApp } from '../store'
+import { sceneYear, useApp } from '../store'
 import { flyTo, orbitPose } from './camera'
 import type * as THREE from 'three'
 
@@ -32,7 +32,7 @@ export function Pins({ terrain }: { terrain: Terrain }) {
   const era = useApp((s) => s.mode === 'plan' ? 'ancient' : s.era)
   const selected = useApp((s) => s.selected)
   const hovered = useApp((s) => s.hovered)
-  const year = useApp((s) => s.year)
+  const year = useApp((s) => sceneYear(city, s))
 
   const placed = useMemo(
     () =>
@@ -47,15 +47,16 @@ export function Pins({ terrain }: { terrain: Terrain }) {
     if (selected && (mode === 'explore' || mode === 'plan')) void focusLandmark(terrain, selected)
   }, [selected, mode, terrain])
 
-  if (mode === 'intro') return null
+  if (mode === 'intro' || (mode === 'tour' && year !== undefined)) return null
   const plan = mode === 'plan'
 
   return (
     <>
       {placed.map(({ l, n, pos }) => {
-        const exists = !timeGated(mode) || (year >= l.built && (l.until === undefined || year <= l.until))
+        const exists = year === undefined || (year >= l.built && (l.until === undefined || year <= l.until))
+        if (!exists && mode !== 'plan') return null
         const active = selected === l.id || hovered === l.id
-        const showLabel = active
+        const showLabel = active || (city.todayYear !== undefined && l.built > city.todayYear && !plan)
         return (
           <Html key={l.id} position={pos} zIndexRange={[active ? 40 : 20, 0]} style={{ pointerEvents: 'none' }}>
             <button

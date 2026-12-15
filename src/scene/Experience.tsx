@@ -66,6 +66,7 @@ function World() {
 }
 
 function Lights() {
+  const range = Math.max(9000, useCity().defaultCamera.explore.dist * 3)
   const light = useRef<THREE.DirectionalLight>(null)
   const hemi = useRef<THREE.HemisphereLight>(null)
   const live = useRef({ hour: -1, sent: 0 })
@@ -78,7 +79,7 @@ function Lights() {
     if (l) { l.shadow.autoUpdate = false; l.shadow.needsUpdate = true }
     // era/mode/grid/year/hour/tiles switches mount, unmount or re-time content (City flattens over ~2 s): refresh for a burst
     return useApp.subscribe((st, prev) => {
-      if (st.era !== prev.era || st.mode !== prev.mode || st.showGrid !== prev.showGrid || st.year !== prev.year ||
+      if (st.era !== prev.era || st.mode !== prev.mode || st.showGrid !== prev.showGrid || st.year !== prev.year || st.tourIndex !== prev.tourIndex ||
           st.hour !== prev.hour || st.tiles !== prev.tiles || st.selected !== prev.selected) shadowState.current.burst = 180
     })
   }, [])
@@ -111,7 +112,7 @@ function Lights() {
     if (l) { l.color.copy(SKY.lightColor); l.intensity = SKY.lightIntensity }
     scene.environmentIntensity = SKY.envIntensity
     // no haze on the parchment plan
-    if (fog.current) { const p = sceneUniforms.uPlan.value; fog.current.color.copy(SKY.haze); fog.current.near = 500 + p * 1e6; fog.current.far = 9000 + p * 2e6 }
+    if (fog.current) { const p = sceneUniforms.uPlan.value; fog.current.color.copy(SKY.haze); fog.current.near = Math.max(500, range / 3 - 3000) + p * 1e6; fog.current.far = range + p * 2e6 }
     if (!l || !ctl || !cam) return
     const walking = useApp.getState().mode === 'walk'
     if (walking) tgt.current.set(walk.x, walk.feet, walk.z)
@@ -228,6 +229,7 @@ function ModeCamera() {
 }
 
 function Controls() {
+  const city = useCity()
   const ref = useRef<OrbitControlsImpl>(null)
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
   const mode = useApp((s) => s.mode)
@@ -248,7 +250,7 @@ function Controls() {
       dampingFactor={0.08}
       target={[150, 60, -150]}
       minDistance={25}
-      maxDistance={3200}
+      maxDistance={Math.max(3200, city.defaultCamera.maxDistance)}
       maxPolarAngle={plan ? 0.55 : 1.38}
       minPolarAngle={0}
       enableRotate
