@@ -16,6 +16,7 @@ is prioritised.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
+| HIER-022 | Add İzmir and improve 3D detail | 2 | architect | HIER-001 | In progress |
 
 ## Next
 

@@ -504,3 +504,57 @@ test('checkPackMedia rejects missing narration, art, portraits and AR models, ov
   const noCredit = pack(); noCredit.landmarks[0].model.credit = ''
   assert.match(checkPackMedia(noCredit, all())[0], /model has no credit line/)
 })
+
+test('İzmir spans settlement, modern landmarks and a clearly identified concept', () => {
+  const { izmirPack: pack } = loadTs('src/cities/izmir/index.ts', () => ({ builders: {} }))
+  const ids = new Set(pack.landmarks.map(l => l.id))
+  assert.equal(pack.id, 'izmir')
+  assert.equal(pack.tour[0].landmark, 'yesilova')
+  assert.ok(pack.tour.some(step => step.id === 'byzantine'))
+  assert.match(pack.tour.at(-1).title.en, /2046 concept/)
+  assert.match(pack.tour.at(-1).title.tr, /2046 tasarımı/)
+  assert.ok(pack.tour.every(step => ids.has(step.landmark) && step.text.en && step.text.tr))
+  assert.ok(pack.modernTimeline.some(event => event.year === 2014))
+  assert.ok(!pack.modernTimeline.some(event => event.year === 2046))
+  assert.ok(pack.defaultYear < pack.yearRange[1])
+})
+
+test('İzmir custom models yield finite, nonempty geometry', () => {
+  const materials = loadTs('src/scene/materials.ts')
+  const { builders } = loadTs('src/cities/izmir/builders.ts', id => id === '../../scene/materials' ? materials : require(id))
+  const { Box3 } = require('three')
+  for (const [name, build] of Object.entries(builders)) {
+    const box = new Box3().setFromObject(build())
+    assert.ok(!box.isEmpty() && [...box.min, ...box.max].every(Number.isFinite), name)
+  }
+})
+
+test('İzmir tour and timeline include medieval transitions and reserve the concept for the end', () => {
+  const { izmirPack: city } = loadTs('src/cities/izmir/index.ts', () => ({ builders: {} }))
+  for (const year of [395, 1081, 1426]) {
+    assert.ok(city.timeline.some(event => event.year === year && event.source))
+    assert.ok(city.eras.some(era => era.from === year && era.label.tr))
+  }
+  let previous = -Infinity
+  for (const step of city.tour) {
+    assert.ok(step.year > previous && step.year >= city.landmarks.find(l => l.id === step.landmark).built)
+    previous = step.year
+  }
+  assert.equal(previous, 2046)
+})
+
+test('Plan slider can reach the final year even outside decade boundaries', () => {
+  const { izmirPack: city } = loadTs('src/cities/izmir/index.ts', () => ({ builders: {} }))
+  const { PlanOverlay } = loadTs('src/ui/PlanOverlay.tsx', id => {
+    if (id.startsWith('react/')) return require(id)
+    return { useCity: () => city, useState: () => [false], useT: () => key => key,
+      useApp: fn => fn({ mode: 'plan', lang: 'en', year: 2026 }),
+      lname: l => l.name.en, pickL10n: l => l.en, formatYear: String }
+  })
+  function findInput(node) {
+    if (node?.type === 'input') return node.props
+    return [node?.props?.children].flat().filter(Boolean).map(findInput).find(Boolean)
+  }
+  const { min, max, step } = findInput(PlanOverlay())
+  assert.equal((max - min) % step, 0)
+})
