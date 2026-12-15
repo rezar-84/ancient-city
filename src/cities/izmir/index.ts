@@ -88,6 +88,8 @@ for (const l of landmarks) {
   l.sources = [...sources].map(url => ({ title: url.split('/')[2], url }))
   l.groundOffset = 0
   if (l.builder === 'skyline') l.pinHeight = 205
+  if (l.id === 'tepekule') l.pinOffsetX = -10
+  if (l.id === 'athena') l.pinOffsetX = 10
 }
 
 export const izmirPack: CityPack = {
@@ -95,7 +97,7 @@ export const izmirPack: CityPack = {
   subtitle: text('From Yeşilova to an imagined 2046', 'Yeşilova’dan hayalimizdeki 2046’ya'),
   tagline: text('Across the bay, through time', 'Körfez boyunca, zaman içinde'), planNote: note,
   center: [38.44, 27.153], bbox, geoidOffsetM: 38.93, defaultYear: 2026, todayYear: 2026, yearRange: [-6500, 2046],
-  defaultCamera: { explore: { bearing: 0, elev: 55, dist: 10100 }, planHeight: 11500, maxDistance: 16000 },
+  defaultCamera: { explore: { bearing: 0, elev: 55, dist: 10100 }, planHeight: 14000, maxDistance: 16000 },
   capabilities: { walk: false, ar: false, print: true }, builders, waterPreset: 'none',
   landmarks, timeline, modernTimeline: timeline.filter(e => e.year >= 1900 && e.year <= 2026), tour: chapters,
   eras: chapters.map((c, i) => ({ id: c.id, from: c.year, to: chapters[i + 1]?.year ?? 2047,

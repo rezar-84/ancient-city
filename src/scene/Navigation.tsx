@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { getTerrain } from './terrainData'
 import { flyTo, isFlying, killFlight, rig } from './camera'
+import { getCity } from '../cities/active'
 import { useApp } from '../store'
 
 const keys = new Set<string>()
@@ -10,7 +11,7 @@ const NAV_KEYS = new Set(['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 
 
 function typing(e: Event) {
   const t = e.target as HTMLElement | null
-  return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)
+  return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)
 }
 
 /** Keyboard + double-click navigation, bounds and ground clearance for the orbit camera. */
@@ -73,8 +74,8 @@ export function Navigation() {
   const right = useMemo(() => new THREE.Vector3(), [])
   const move = useMemo(() => new THREE.Vector3(), [])
   useFrame((_, rawDt) => {
-    const ctl = rig.controls, t = getTerrain()
-    if (!ctl || !t || useApp.getState().mode === 'walk') return
+    const ctl = rig.controls, t = getTerrain(), s = useApp.getState()
+    if (!ctl || !t || s.mode === 'walk') return
     const dt = Math.min(rawDt, 0.1)
     const cam = camera
     const offset = cam.position.clone().sub(ctl.target)
@@ -108,7 +109,7 @@ export function Navigation() {
       ctl.update()
     }
 
-    if (isFlying() || mode === 'tour') return
+    if (isFlying() || (s.mode === 'tour' && getCity().tour[s.tourIndex]?.year !== undefined)) return
     // keep the pivot inside the model and on the ground
     const hx = t.meta.widthM * 0.46, hz = t.meta.depthM * 0.46
     const tx = THREE.MathUtils.clamp(ctl.target.x, -hx, hx), tz = THREE.MathUtils.clamp(ctl.target.z, -hz, hz)

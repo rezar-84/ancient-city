@@ -46,6 +46,8 @@ export interface Landmark {
   view?: { bearing: number; elev: number; dist: number }
   /** height of the pin above ground (m) */
   pinHeight?: number
+  /** optional horizontal CSS offset (px) to separate close pins */
+  pinOffsetX?: number
   /** glTF model for detail / AR view */
   model?: { glb: string; usdz?: string; credit: string }
   audio?: Record<string, string | undefined>

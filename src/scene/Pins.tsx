@@ -57,11 +57,12 @@ export function Pins({ terrain }: { terrain: Terrain }) {
         if (!exists && mode !== 'plan') return null
         const active = selected === l.id || hovered === l.id
         const showLabel = active || (city.todayYear !== undefined && l.built > city.todayYear && !plan)
+        const zMax = city.planView.relief ? (active ? 8 : 5) : (active ? 40 : 20)
         return (
-          <Html key={l.id} position={pos} zIndexRange={[active ? 40 : 20, 0]} style={{ pointerEvents: 'none' }}>
+          <Html key={l.id} position={pos} zIndexRange={[zMax, 0]} style={{ pointerEvents: 'none' }}>
             <button
               className="pin pointer-events-auto group relative flex flex-col items-center"
-              style={{ opacity: exists ? 1 : 0.35 }}
+              style={{ opacity: exists ? 1 : 0.35, left: l.pinOffsetX }}
               onPointerEnter={() => useApp.getState().hover(l.id)}
               onPointerLeave={() => useApp.getState().hover(null)}
               onClick={(e) => { e.stopPropagation(); useApp.getState().select(l.id) }}
