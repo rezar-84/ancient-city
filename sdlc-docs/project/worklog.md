@@ -30,6 +30,26 @@ last-reviewed: 2026-11-30
 
 <!-- New entries go here, above the older ones. -->
 
+## HIER-022 — İzmir through time and desktop 3D improvements
+
+2026-12-16 · Tier 2 · Lean · Done · `feat/HIER-022-izmir` / `af7d52a`
+
+### Plan
+
+Integrate İzmir through the existing city registry, improve desktop framing and rendering, and test bilingual navigation and Plan/Today transitions. [Spec change](specs/changes/archive/2026-12-16-HIER-022.md)
+
+### Verified
+
+`python3 .ai-sdlc/bin/sdlc.py verify` run `20261215T221058Z` at `af7d52a` passed all configured stages. Lint reported 38 warnings, all 104 tests passed, all four packs validated, and the build warned about chunk size. Both bite checks passed (`20261215T213042Z-bite`, `20261215T220447Z-bite`).
+
+### Reviews
+
+Product/content, UX, architecture/3D, and QA passed. Desktop EN (1280×800) rendered the bay and framed Konak after the StrictMode composer fix. Mobile TR (390×844) confirmed pin separation and Plan slider End at 2046. Today’s satellite fallback showed nine pins and hid the Meles concept. [Chapter and landmark sources](../../src/cities/izmir/index.ts)
+
+### Not done
+
+Live Google tiles and hardware FPS were untested. Hardware profiling remains HIER-006. The pack uses a text tour, illustrative geometry, and an approximate shoreline. Full Hierapolis mode parity was outside scope.
+
 - 2026-12-03 · HIER-021 · Fix mobile UI/UX overlaps, safe-area insets, touch targets, popover dismissal, and attribution visibility · effort: Lean · changed: src/ar/ARViewer.tsx, src/index.css, src/modes/Tour.tsx (+8) · verified: 20261203T200244Z: pass lint,typecheck,unit,contract,build · commits: ea15d0f
 
 
