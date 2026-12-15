@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { EffectComposer, EffectPass, RenderPass, SMAAEffect, SMAAPreset, ToneMappingEffect, ToneMappingMode } from 'postprocessing'
@@ -13,39 +13,50 @@ export default function PostFX() {
   const camera = useThree((s) => s.camera)
   const size = useThree((s) => s.size)
   const dpr = useThree((s) => s.viewport.dpr)
-  const composer = useMemo(() => {
-    const c = new EffectComposer(gl, { frameBufferType: THREE.HalfFloatType, multisampling: 0 })
-    c.addPass(new RenderPass(scene, camera))
+  const composerRef = useRef<EffectComposer | null>(null)
+  const bufRef = useRef(new THREE.Vector2())
+
+  useLayoutEffect(() => {
+    const previousAutoClear = gl.autoClear
+    const previousToneMapping = gl.toneMapping
+    const composer = new EffectComposer(gl, { frameBufferType: THREE.HalfFloatType, multisampling: 0 })
+    composer.addPass(new RenderPass(scene, camera))
     const ao = new N8AOPostPass(scene, camera, 1, 1)
     ao.setQualityMode('Low')
     Object.assign(ao.configuration, { aoRadius: 2, distanceFalloff: 1.2, intensity: 1.25, halfRes: true, depthAwareUpsampling: true, gammaCorrection: false })
     ao.configuration.color = new THREE.Color('#252932')
-    c.addPass(ao)
-    c.addPass(new EffectPass(camera, new SMAAEffect({ preset: SMAAPreset.HIGH }), new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC })))
-    return c
-  }, [gl, scene, camera])
-  useEffect(() => { composer.setSize(size.width, size.height, false) }, [composer, size, dpr])
-  useEffect(() => {
-    const previous = gl.toneMapping
+    composer.addPass(ao)
+    composer.addPass(new EffectPass(camera, new SMAAEffect({ preset: SMAAPreset.HIGH }), new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC })))
+    composerRef.current = composer
     gl.toneMapping = THREE.NoToneMapping
-    capturePipeline.render = () => {
+    const renderCapture = () => {
       const captureSize = gl.getSize(new THREE.Vector2())
       composer.setSize(captureSize.x, captureSize.y, false)
       composer.render(0)
     }
+    capturePipeline.render = renderCapture
     return () => {
-      capturePipeline.render = null
-      gl.toneMapping = previous
+      if (capturePipeline.render === renderCapture) capturePipeline.render = null
+      if (composerRef.current === composer) composerRef.current = null
+      gl.autoClear = previousAutoClear
+      gl.toneMapping = previousToneMapping
       composer.dispose()
     }
-  }, [composer, gl])
-  const buf = useMemo(() => new THREE.Vector2(), [])
+  }, [gl, scene, camera])
+
+  useLayoutEffect(() => {
+    composerRef.current?.setSize(size.width, size.height, false)
+  }, [size, dpr, gl, scene, camera])
+
   useFrame((_, dt) => {
+    const composer = composerRef.current
     // keep the composer's buffers in step with the canvas (AdaptiveDpr / PerformanceMonitor change the pixel ratio)
-    if (capturePipeline.busy) return
+    if (!composer || capturePipeline.busy) return
+    const buf = bufRef.current
     gl.getDrawingBufferSize(buf)
     if (composer.inputBuffer.width !== buf.x || composer.inputBuffer.height !== buf.y) composer.setSize(size.width, size.height, false)
     composer.render(dt)
   }, 1)
+
   return null
 }
